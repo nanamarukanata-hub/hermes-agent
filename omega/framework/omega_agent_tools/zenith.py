@@ -34,7 +34,16 @@ SLASH={
     "ultrareview":["council","--agents","claude","codex","opencode","--jobs","2","--profile","review"],
     "deepresearch":["research","--verify","--web-search","--plan-tracks","3"],
     "research":["research"],
-    "swarm":["council","--agents","claude","codex","opencode","antigravity","--jobs","4"],
+    "swarm":["council","--agents","claude","codex","opencode","antigravity","hermes","openclaw","--jobs","4"],
+    "openclaw":["run","--agent","openclaw"],
+    "claw":["claw"],
+    "automation":["run","--agent","openclaw","--role","automation"],
+    "claw-skills":["claw","skills"],
+    "claw-inventory":["claw","inventory"],
+    "claw-gateway":["claw","gateway"],
+    "claw-cron":["claw","automations"],
+    "claw-memory":["claw","memory"],
+    "claw-sessions":["claw","sessions"],
     "workflow":["workflow"],
     "build":["agent"],
     "code":["agent"],
@@ -90,7 +99,7 @@ def slash_command(argv):
     name=ALIASES.get(name,name)
     if name not in SLASH:raise ValueError("Unknown Zenith slash command; use /help or /native for host-specific commands")
     tail=argv[1:]
-    if not tail and name in {"skills","mcp","memory","bench","native","session","sync","goal"}:tail=["--help"]
+    if not tail and name in {"skills","mcp","memory","bench","native","session","sync","goal","claw"}:tail=["--help"]
     return SLASH[name]+tail
 
 def show(value):print(json.dumps(value,ensure_ascii=False,indent=2))

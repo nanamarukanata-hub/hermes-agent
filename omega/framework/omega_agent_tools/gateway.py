@@ -86,6 +86,7 @@ def host_config(host,db=None,config=None,allow_memory=False,allow_servers=False)
         args += ["--config",str(Path(config).resolve()),"--allow-reviewed-servers"]
     entry={"command":cmd,"args":args}
     if host in {"claude","antigravity"}:return {"format":"json","fragment":{"mcpServers":{"omega-pentarch":entry}}}
+    if host=="openclaw":return {"format":"json","fragment":{"mcp":{"servers":{"omega-pentarch":entry}}}}
     if host=="opencode":return {"format":"json (OpenCode V2)","fragment":{"mcp":{"servers":{"omega-pentarch":{"type":"local","command":[cmd,*args]}}}}}
     if host=="hermes":return {"format":"yaml or JSON-equivalent","fragment":{"mcp_servers":{"omega-pentarch":entry}}}
     if host=="codex":

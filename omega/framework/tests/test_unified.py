@@ -104,7 +104,7 @@ class UnifiedTest(unittest.TestCase):
             out=root/"plans";self.assertEqual(c.improvement_plan(roots,out)["proposals"],2)
             self.assertEqual(len(list(out.glob("review-*.json"))),2)
             self.assertEqual((roots[0]/"sample"/"SKILL.md").read_text(),(roots[1]/"sample"/"SKILL.md").read_text())
-    def test_all_five_mcp_config_fragments(self):
+    def test_all_six_mcp_config_fragments(self):
         for host in o.AGENTS:
             config=g.host_config(host)
             value=json.dumps(config)

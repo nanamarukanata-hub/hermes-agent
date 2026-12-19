@@ -8,7 +8,8 @@ import urllib.request
 from pathlib import Path,PurePosixPath
 from .providers import _NoRedirect
 
-SOURCES={"gemini":("google-gemini/demolab",("skills/",)),
+SOURCES={"openclaw":("openclaw/openclaw",("skills/",)),
+         "gemini":("google-gemini/demolab",("skills/",)),
          "claude":("anthropics/skills",("skills/",)),
          "codex":("openai/skills",("skills/",)),
          "hermes":("NousResearch/hermes-agent",("skills/","optional-skills/")),

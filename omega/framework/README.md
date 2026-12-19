@@ -1,4 +1,4 @@
-# Zenith Agent (0.5.0)
+# Zenith Agent (0.6.0)
 
 An independently installable Python toolkit maintained in PROJECT OMEGA for offline
 validation, dependency ordering and reproducible exports of Agent Skills-style bundles.
@@ -548,7 +548,7 @@ interfaces. Current public references: Claude Code hooks
 (https://github.com/NousResearch/hermes-agent/tree/main/skills),
 Tavily extract (https://docs.tavily.com/documentation/api-reference/endpoint/extract).
 
-- Native five-host dispatch remains available; independently implemented
+- Native six-host dispatch remains available; independently implemented
   goal, fork/checkpoint, side questions, undo/redo, source ledger, progressive
   skill activation, and budget handling do not require those hosts.
 - No claim that native-specific IDE panels, proprietary remote task state,
@@ -560,3 +560,65 @@ Tavily extract (https://docs.tavily.com/documentation/api-reference/endpoint/ext
 - Source archive import and actual official resource/script environments require
   local review. No live provider billing/quality benchmark was performed.
 - Keep upstream root and Hermes runtime untouched and merge only after review.
+
+# Zenith Agent 0.6 — OpenClaw integration
+
+OpenClaw is the sixth native agent (alongside Claude Code, Codex, OpenCode,
+Antigravity and Hermes). Zenith uses the official local, single-turn
+`openclaw agent exec` interface with isolated temporary state, a restricted
+tool allowlist and a stable JSON output envelope. This is not an OS sandbox.
+Install OpenClaw yourself and configure supported model credentials as needed.
+Zenith does not provision a Gateway or bypass provider authentication.
+
+```bash
+zenith /openclaw "Review this project"                         # preview
+zenith /openclaw "Review this project" --execute --allow-openclaw-native
+zenith /swarm "Compare six independent approaches"            # preview
+zenith /claw-inventory                                        # offline skill coverage
+zenith /claw-gateway                                          # preview
+zenith /claw-gateway --execute --allow-openclaw-native
+zenith /claw-skills --execute --allow-openclaw-native
+zenith /claw-cron --execute --allow-openclaw-native
+zenith /claw-memory --execute --allow-openclaw-native
+zenith /claw-sessions --execute --allow-openclaw-native
+zenith claw skill-info creative-project
+zenith claw skill-check
+zenith /openclaw "Plan a creative scene" --skill openclaw:creative-project
+```
+
+The managed path grants read-only tools by default; explicit edit permission
+enables reviewed file editing. Native shell, browser, messaging, cron,
+automation, session delegation, secret and gateway tools are denied on this
+managed path. Arbitrary native pass-through is separate, requires explicit
+consent and follows the native CLI's own permissions. Multi-provider sharing
+requires cross-provider consent. The inspection commands never auto-start
+the Gateway, install skills, create jobs or send messages. An MCP configuration
+fragment is available under the OpenClaw host in the existing gateway tool.
+
+The entire pinned OpenClaw `skills/` directory catalog (52 SKILL.md originals,
+commit `780a73a176d218c1420311693e9e8f4def8c571a`) is now covered by exact
+blob-verified, task-specific transformation routes. The full Zenith catalog
+contains 103 entries across upstream sources. Five OpenClaw standalone
+adaptations are bundled with their original documents and license:
+creative-project, coding-agent, visualize, oracle and summarize. The other
+47 require a locally reviewed upstream checkout; resource-bearing skills need
+their original dependencies, environment and appropriate permissions.
+Use qualified names such as `openclaw:skill-creator` or
+`claude:skill-creator` to disambiguate overlapping skill names.
+The OpenClaw skill-creator variant is manual-only, not automatically selected.
+
+Measured on the 52 pinned SKILL.md originals, the compact entrypoints total
+87,773 UTF-8 bytes vs. 173,763 original bytes (approximately 49.5% less).
+This is not a tokenizer measurement or a guaranteed cost saving: loading
+original sections and tool-specific resources adds context.
+
+References:
+- https://docs.openclaw.ai/cli/agent
+- https://docs.openclaw.ai/cli/skills
+- https://docs.openclaw.ai/cli/automations
+- https://github.com/openclaw/openclaw/tree/780a73a176d218c1420311693e9e8f4def8c571a/skills
+
+The native OpenClaw binary, authenticated provider calls, Gateway, scheduled
+jobs, connected channels and external services have not been live-tested.
+The integration is verified with subprocess fixtures, pinned source hashes,
+and offline CLI tests, not a claim of full native feature parity.

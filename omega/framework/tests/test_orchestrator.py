@@ -19,7 +19,7 @@ class OrchestratorTest(unittest.TestCase):
         self.assertIn("json", cmd)
         self.assertNotIn("--dangerously-skip-permissions", cmd)
 
-    def test_five_adapters(self):
+    def test_six_adapters(self):
         for name in o.AGENTS:
             cmd = o.command(o.Stage("review", name), "hello", o.BINARIES[name])
             self.assertEqual(cmd[0], o.BINARIES[name])
@@ -148,7 +148,7 @@ class OrchestratorTest(unittest.TestCase):
                 o._persist(out, "second", [])
 
     @unittest.skipIf(os.name != "posix", "Fake executable fixture uses POSIX shebang")
-    def test_all_five_full_subprocess_adapters(self):
+    def test_all_six_full_subprocess_adapters(self):
         with tempfile.TemporaryDirectory() as d:
             for provider, binary in o.BINARIES.items():
                 fake = Path(d) / binary
@@ -156,12 +156,12 @@ class OrchestratorTest(unittest.TestCase):
                     "import json,sys,pathlib\n"
                     "name=pathlib.Path(sys.argv[0]).name\n"
                     "assert sys.argv[-1].startswith('PROJECT OMEGA TASK')\n"
-                    "print(json.dumps({'result':'ok','is_error':False}) if name=='claude' else 'ok')\n")
+                    "print(json.dumps({'result':'ok','is_error':False}) if name=='claude' else json.dumps({'ok':True,'status':'ok','final':'ok','usage':{'input':1,'output':1,'total':2}}) if name=='openclaw' else 'ok')\n")
                 fake.chmod(0o700)
             with patch.dict(os.environ, {"PATH": d + os.pathsep + os.environ.get("PATH", "")}):
                 results = o.dispatch([o.Stage("review", name) for name in o.AGENTS],
                                      "fixture", Path.cwd(), 5)
-            self.assertEqual([r.status for r in results], ["ok"] * 5)
+            self.assertEqual([r.status for r in results], ["ok"] * len(o.AGENTS))
 
     def test_doctor_no_provider_execution(self):
         with patch.object(o.shutil, "which", return_value=None), patch.object(o.subprocess, "Popen") as popen:

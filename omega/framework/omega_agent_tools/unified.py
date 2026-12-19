@@ -12,14 +12,15 @@ from . import providers, curation
 from .memory import Memory, MemoryError, DEFAULT_DB
 from . import orchestrator as orch
 
-ACTIONS = {"api","apis","api-config","memory","skills","bench","evolve","mcp","native","console","capabilities"}
+ACTIONS = {"api","apis","api-config","memory","skills","bench","evolve","mcp","native","console","capabilities","claw"}
 CAPABILITIES = {
-    "planning": {"default":"claude","alternatives":["codex","opencode","antigravity","hermes"]},
+    "planning": {"default":"claude","alternatives":["codex","opencode","antigravity","hermes","openclaw"]},
     "implementation": {"default":"codex","alternatives":["claude","opencode","antigravity"]},
     "review": {"default":"claude","alternatives":["codex","opencode","antigravity","hermes"]},
     "provider-routing": {"default":"opencode","alternatives":["omega api"]},
     "ui-work": {"default":"antigravity","alternatives":["native provider extensions"]},
-    "memory-and-automation": {"default":"hermes","alternatives":["omega memory"]},
+    "memory-and-automation": {"default":"hermes","alternatives":["openclaw","omega memory"]},
+    "openclaw-native": {"default":"zenith claw","alternatives":["zenith run --agent openclaw","zenith native openclaw"]},
     "skills": {"default":"omega skills","alternatives":["native skill commands"]},
     "mcp": {"default":"omega mcp","alternatives":["native MCP commands"]},
     "sessions-plugins-hooks-settings": {"default":"omega native","alternatives":[]},
@@ -64,7 +65,7 @@ def setup():
     a.add_argument("--model");a.add_argument("--execute",action="store_true");a.add_argument("--allow-billable",action="store_true")
     a.add_argument("--timeout",type=int,default=90);a.add_argument("--max-tokens",type=int,default=1024);_file(a)
     n=sub.add_parser("native",help="Open the actual installed provider CLI without normalization")
-    n.add_argument("--execute",action="store_true");n.add_argument("--cwd",type=Path,default=Path.cwd())
+    n.add_argument("--execute",action="store_true");n.add_argument("--allow-openclaw-native",action="store_true");n.add_argument("--cwd",type=Path,default=Path.cwd())
     n.add_argument("agent",choices=orch.AGENTS);n.add_argument("argv",nargs=argparse.REMAINDER)
     m=sub.add_parser("memory");_db(m);ms=m.add_subparsers(dest="op",required=True)
     put=ms.add_parser("put");put.add_argument("--title",required=True);put.add_argument("--source",default="user");_file(put)
@@ -98,7 +99,7 @@ def setup():
     record=bs.add_parser("record");record.add_argument("--suite",required=True);record.add_argument("--role",required=True);record.add_argument("--target",required=True)
     record.add_argument("--score",required=True,type=float);record.add_argument("--latency-ms",required=True,type=int);record.add_argument("--evidence",required=True)
     run=bs.add_parser("run");run.add_argument("--agent",choices=orch.AGENTS,required=True);run.add_argument("--role",choices=tuple(orch.ROLES),default="general")
-    run.add_argument("--model");run.add_argument("--execute",action="store_true");run.add_argument("--record",action="store_true");run.add_argument("--allow-hermes-native",action="store_true")
+    run.add_argument("--model");run.add_argument("--execute",action="store_true");run.add_argument("--record",action="store_true");run.add_argument("--allow-hermes-native",action="store_true");run.add_argument("--allow-openclaw-native",action="store_true")
     run.add_argument("--timeout",type=int,default=90);run.add_argument("--cwd",type=Path,default=Path.cwd())
     g=sub.add_parser("mcp");gs=g.add_subparsers(dest="op",required=True);serve=gs.add_parser("serve")
     _db(serve);serve.add_argument("--allow-memory-read",action="store_true");serve.add_argument("--config",type=Path);serve.add_argument("--allow-reviewed-servers",action="store_true")
@@ -111,10 +112,11 @@ def _native(args):
     argv=args.argv[1:] if args.argv[:1]==["--"] else args.argv
     if not args.execute:
         _print({"executed":False,"agent":args.agent,"argument_count":len(argv)});return 0
+    if args.agent=="openclaw" and not args.allow_openclaw_native:raise ValueError("Explicit --allow-openclaw-native required")
     # Native CLI options are user-authored, not supplied by model output.
     # Refuse common blanket permission bypass switches; provider settings still govern.
     denied={"--yolo","--auto","--dangerously-skip-permissions","--allow-dangerously-skip-permissions",
-            "--dangerously-bypass-approvals-and-sandbox","--dangerously-bypass-hook-trust"}
+            "--dangerously-bypass-approvals-and-sandbox","--dangerously-bypass-hook-trust","--force-install","--acknowledge-install-policy-warning"}
     if any(x.split("=")[0] in denied or x in {"danger-full-access","bypassPermissions"} or
            x.endswith("=danger-full-access") or x.endswith("=bypassPermissions") for x in argv):
         raise ValueError("Blanket permission-bypass options are not exposed")
@@ -131,7 +133,7 @@ def _benchmark(args):
         _print({"recorded":True,"source":"user-supplied evaluation"});return 0
     if not args.execute:
         _print({"executed":False,"agent":args.agent,"cases":[x[0] for x in CASES],"max_agent_launches":len(CASES)});return 0
-    orch.check_consent([orch.Stage(args.role,args.agent)],execute_now=True,cross=False,edits=False,hermes_native=args.allow_hermes_native,share=False,workflow=False)
+    orch.check_consent([orch.Stage(args.role,args.agent)],execute_now=True,cross=False,edits=False,hermes_native=args.allow_hermes_native,share=False,workflow=False,openclaw_native=args.allow_openclaw_native)
     exe=orch.executable_for(args.agent);stage=orch.Stage(args.role,args.agent,model=args.model)
     results=[]
     for name,task,expected in CASES:
@@ -163,6 +165,9 @@ def _console():
         except ValueError as exc:print(f"omega: {exc}",file=sys.stderr)
 
 def main(argv):
+    if argv and argv[0]=="claw":
+        from .claw import main as claw_main
+        return claw_main(argv[1:])
     args=setup().parse_args(argv)
     try:
         if args.action=="apis":_print(providers.catalog());return 0

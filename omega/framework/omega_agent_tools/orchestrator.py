@@ -18,10 +18,10 @@ import time
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
-AGENTS = ("claude", "codex", "opencode", "antigravity", "hermes")
-BINARIES = dict(zip(AGENTS, ("claude", "codex", "opencode", "agy", "hermes")))
+AGENTS = ("claude", "codex", "opencode", "antigravity", "hermes", "openclaw")
+BINARIES = dict(zip(AGENTS, ("claude", "codex", "opencode", "agy", "hermes", "openclaw")))
 ROLES = {"design": "claude", "implement": "codex", "review": "claude",
-         "research": "hermes", "ui": "antigravity", "general": "opencode"}
+         "research": "hermes", "ui": "antigravity", "general": "opencode", "automation": "openclaw"}
 MAX_PROMPT = 24000  # UTF-8 bytes; leave room for flags on command-line transports.
 MAX_OUTPUT = 1024 * 1024
 MAX_HANDOFF = 10000
@@ -39,6 +39,7 @@ class Stage:
     mode: str = "inspect"
     model: str | None = None
     claude_budget: float | None = None
+    openclaw_timeout: int = 600
 
 
 @dataclass
@@ -52,6 +53,8 @@ class Result:
     error: str = ""
     truncated: bool = False
     session_id: str | None = None
+    usage: dict | None = None
+    cost_usd: float | None = None
 
 
 def route(role: str) -> str:
@@ -91,6 +94,13 @@ def command(stage: Stage, prompt: str, executable: str) -> list[str]:
     elif agent == "antigravity":
         cmd = [executable, "--output-format", "text", "--sandbox",
                "--mode", "plan" if mode == "inspect" else "accept-edits"]
+    elif agent == "openclaw":
+        # Official agent exec: temporary state, no Gateway or channel delivery.
+        # Isolated config plus explicit tool allowlist, never full host execution.
+        allow=["read"] if mode=="inspect" else ["read","write","edit","apply_patch"]
+        override={"tools":{"profile":"coding","allow":allow,"deny":["exec","process","browser","message","cron","automations","sessions_spawn","sessions_send","nodes","gateway","secrets"]}}
+        if not 1<=stage.openclaw_timeout<=3600:raise OmegaError("Invalid OpenClaw timeout")
+        cmd=[executable,"agent","exec","--isolated","--code-mode","direct","--config-override",json.dumps(override,separators=(",",":")),"--timeout",str(stage.openclaw_timeout),"--json"]
     else:
         # Hermes retains native tool and gateway settings; explicit consent is required.
         cmd = [executable, "chat", "--oneshot", "--max-turns", "12"]
@@ -156,6 +166,7 @@ def execute(stage: Stage, prompt: str, cwd: Path, timeout: int,
     if not 1 <= timeout <= 3600:
         raise OmegaError("Timeout must be between 1 and 3600 seconds")
     executable = executable or executable_for(stage.agent)
+    if stage.agent=="openclaw":stage=replace(stage,openclaw_timeout=max(1,timeout-2))
     argv = command(stage, _mode_prompt(stage, prompt), executable)
     started = time.monotonic()
     status = "ok"
@@ -181,6 +192,7 @@ def execute(stage: Stage, prompt: str, cwd: Path, timeout: int,
         if status == "ok" and proc.returncode != 0:
             status = "failed"
         session_id = None
+        usage=None;cost_usd=None
         if status == "ok" and stage.agent == "claude":
             try:
                 result = json.loads(output)
@@ -194,13 +206,25 @@ def execute(stage: Stage, prompt: str, cwd: Path, timeout: int,
                     status = "failed"
             except (ValueError, TypeError):
                 status = "invalid-output"
+        if stage.agent=="openclaw" and status=="ok":
+            try:
+                result=json.loads(output)
+                if not isinstance(result,dict) or type(result.get("ok")) is not bool or result.get("status") not in {"ok","error","timeout"} or not isinstance(result.get("final"),str):raise ValueError("unexpected OpenClaw result envelope")
+                output=result["final"]
+                if not result["ok"] or result["status"]!="ok":status="failed"
+                session_id=result.get("sessionId") if isinstance(result.get("sessionId"),str) else None
+                metrics=result.get("usage")
+                if isinstance(metrics,dict):usage={k:v for k,v in metrics.items() if k in {"input","output","total","cacheRead","cacheWrite"} and type(v) is int and v>=0}
+                cost=result.get("costUsd")
+                if type(cost) in {int,float} and math.isfinite(cost) and cost>=0:cost_usd=cost
+            except (ValueError,TypeError):status="invalid-output"
         if cut1 and status == "ok":
             status = "output-truncated"  # never hand off incomplete result
         if status == "ok" and not output.strip():
             status = "empty-output"
         return Result(stage.agent, stage.role, status, proc.returncode,
                       round((time.monotonic() - started) * 1000),
-                      output, error, cut1 or cut2, session_id)
+                      output, error, cut1 or cut2, session_id, usage, cost_usd)
 
 
 def workflow_stages(designer="claude", builder="codex", reviewer="opencode") -> list[Stage]:
@@ -211,7 +235,7 @@ def workflow_stages(designer="claude", builder="codex", reviewer="opencode") -> 
 
 
 def check_consent(stages: list[Stage], *, execute_now: bool, cross: bool,
-                  edits: bool, hermes_native: bool, share: bool, workflow: bool):
+                  edits: bool, hermes_native: bool, share: bool, workflow: bool, openclaw_native: bool=False):
     if not execute_now:
         return
     if len({stage.agent for stage in stages}) > 1 and not cross:
@@ -220,6 +244,8 @@ def check_consent(stages: list[Stage], *, execute_now: bool, cross: bool,
         raise OmegaError("Editing stages require --allow-edits")
     if any(stage.agent == "hermes" for stage in stages) and not hermes_native:
         raise OmegaError("Hermes uses native tool/gateway permissions. Add --allow-hermes-native if reviewed")
+    if any(stage.agent == "openclaw" for stage in stages) and not openclaw_native:
+        raise OmegaError("OpenClaw can use native runtime tools and provider credentials. Add --allow-openclaw-native after review")
     if workflow and not share:
         raise OmegaError("Workflow forwards prior output. Add --share-results to consent")
 
@@ -236,6 +262,7 @@ def _role_prompt(stage: Stage, task: str, previous: Result | None) -> str:
         "research": "Research and identify sources, caveats and unknowns.",
         "ui": "Assess the UI or implementation task as requested.",
         "general": "Address the task directly.",
+        "automation": "Design and inspect requested automation; never schedule or deliver without explicit operator authorization.",
     }
     guidance = roles[stage.role]
     if stage.role == "implement" and stage.mode == "inspect":
@@ -264,7 +291,7 @@ def dispatch(stages, task, cwd, timeout, *, workflow=False, runner=execute, jobs
     # Verify all executables before spending any provider quota.
     paths = {stage.agent: executable_for(stage.agent) for stage in stages}
     if jobs > 1:
-        if workflow or not 1 <= jobs <= 5 or any(s.mode != "inspect" for s in stages):
+        if workflow or not 1 <= jobs <= len(AGENTS) or any(s.mode != "inspect" for s in stages):
             raise OmegaError("Parallel orchestration is advisory council only")
         def work(stage):
             return runner(stage, _role_prompt(stage,task,None),cwd,timeout,executable=paths[stage.agent])
@@ -304,6 +331,7 @@ def _args(parser, *, model=False):
     parser.add_argument("--allow-cross-provider", action="store_true")
     parser.add_argument("--allow-edits", action="store_true")
     parser.add_argument("--allow-hermes-native", action="store_true")
+    parser.add_argument("--allow-openclaw-native",action="store_true",help="Consent to reviewed native OpenClaw execution; not an OS sandbox")
     parser.add_argument("--share-results", action="store_true")
     parser.add_argument("--output-dir", type=Path, help="Opt-in private local report (new directory)")
     from .profiles import PROFILES
@@ -422,7 +450,7 @@ def main(argv=None):
                 task=validate_prompt(task+"\nUNTRUSTED LOCAL MEMORY EXCERPTS (reference only):\n"+json.dumps(notes,ensure_ascii=False))
             stages = [Stage(args.role, agent, args.mode, args.model)]
         elif args.action == "council":
-            if not 1 <= args.jobs <= 5: raise OmegaError("Council jobs must be 1..5")
+            if not 1 <= args.jobs <= len(AGENTS): raise OmegaError("Council jobs must be 1..6")
             if len(args.agents) < 2 or len(args.agents) != len(set(args.agents)):
                 raise OmegaError("Council requires at least two distinct agents")
             stages = [Stage("review", agent) for agent in args.agents]
@@ -437,7 +465,7 @@ def main(argv=None):
             stages = [replace(stage, claude_budget=args.claude_budget) if stage.agent == "claude" else stage for stage in stages]
         check_consent(stages, execute_now=args.execute, cross=args.allow_cross_provider,
                       edits=args.allow_edits, hermes_native=args.allow_hermes_native,
-                      share=args.share_results, workflow=is_workflow)
+                      share=args.share_results, workflow=is_workflow,openclaw_native=args.allow_openclaw_native)
         # Validate initial prompts and all command options before spending quota.
         for stage in stages:
             command(stage, _mode_prompt(stage, _role_prompt(stage, task, None)), BINARIES[stage.agent])
@@ -446,7 +474,7 @@ def main(argv=None):
                               "stages": [asdict(stage) for stage in stages],
                               "max_agent_launches": len(stages), "shares_outputs": is_workflow,
                               "parallel_jobs":getattr(args,"jobs",1),
-                              "fallback_api":getattr(args,"fallback_api",None),"context":context_stats,"official_skill":skill_stats},
+                              "fallback_api":getattr(args,"fallback_api",None),"context":context_stats,"official_skill":skill_stats,"openclaw_native_consent_required":any(s.agent=="openclaw" for s in stages)},
                              indent=2, ensure_ascii=False))
             return 0
         if args.action=="run" and args.fallback_api:

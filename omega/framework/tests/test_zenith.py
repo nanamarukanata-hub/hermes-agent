@@ -135,7 +135,7 @@ class ZenithTest(unittest.TestCase):
         root=Path(__file__).resolve().parents[1]/"omega_agent_tools"/"official"
         if not root.is_dir():self.skipTest("source checkout only")
         entries=list(root.glob("*/*/zenith-provenance.json"))
-        self.assertEqual(len(entries),8)
+        self.assertEqual(len(entries),13)
         for p in entries:
             x=json.loads(p.read_text());original=(p.parent/"UPSTREAM-SKILL.md").read_bytes()
             self.assertEqual(u.blob_sha(original),x["sha"])

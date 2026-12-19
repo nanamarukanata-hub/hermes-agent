@@ -5,13 +5,13 @@ from pathlib import Path
 from . import upstream_skills as upstream
 
 ROOT=Path(__file__).with_name("official")
-VENDOR={"openai/skills":"codex","anthropics/skills":"claude","google-gemini/demolab":"gemini","NousResearch/hermes-agent":"hermes"}
+VENDOR={"openclaw/openclaw":"openclaw","openai/skills":"codex","anthropics/skills":"claude","google-gemini/demolab":"gemini","NousResearch/hermes-agent":"hermes"}
 
 def registry():
     rows=[]
     for x in upstream.catalog():
         folder=ROOT/VENDOR[x["repo"]]/x["name"]
-        rows.append({**x,"bundled":folder.is_dir()})
+        rows.append({**x,"qualified_name":VENDOR[x["repo"]]+":"+x["name"],"bundled":folder.is_dir()})
     return rows
 
 def choose(profile,task):
@@ -89,16 +89,16 @@ def activate(name="auto",profile=None,task="",local_dir=None):
     if local_dir:
         folder=Path(local_dir)
         inferred=folder.name
-        if name not in {"auto",inferred}:raise ValueError("Selected skill and local folder mismatch")
-        name=inferred
+        if name!="auto" and name.split(":")[-1]!=inferred:raise ValueError("Selected skill and local folder mismatch")
+        if name=="auto":name=inferred
     elif name=="auto":
         name=choose(profile,task)
     if not name:return None
-    candidates=[x for x in registry() if x["name"]==name]
-    if len(candidates)!=1:raise ValueError("Unknown or ambiguous reviewed skill")
+    candidates=[x for x in registry() if x["name"]==name or x["qualified_name"]==name]
+    if len(candidates)!=1:raise ValueError("Unknown or ambiguous reviewed skill; use vendor:name for duplicate names")
     x=candidates[0]
     if not local_dir and not x["bundled"]:raise ValueError("This skill is local-only: optimize the pinned original and select --skill-dir")
-    folder=Path(local_dir) if local_dir else ROOT/VENDOR[x["repo"]]/name
+    folder=Path(local_dir) if local_dir else ROOT/VENDOR[x["repo"]]/x["name"]
     return Active(x,folder,bool(local_dir))
 
 def attach(task,name="auto",profile=None,local_dir=None,sections=(),execute=False,share=False):
