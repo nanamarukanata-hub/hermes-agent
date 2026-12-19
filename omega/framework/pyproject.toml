@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "omega-agent-tools"
+version = "0.9.0"
+description = "Unified agent CLI with independently implemented tools and pinned official Agent Skills adaptations."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["PyYAML>=6,<7"]
+license = "MIT"
+authors = [{name = "PROJECT OMEGA contributors"}]
+
+[project.optional-dependencies]
+mcp = ["mcp>=1.29,<2"]
+
+[project.scripts]
+omega-skills = "omega_agent_tools.cli:main"
+omega = "omega_agent_tools.orchestrator:main"
+zenith = "omega_agent_tools.orchestrator:main"
+
+[tool.setuptools.packages.find]
+include = ["omega_agent_tools*"]
+
+[tool.setuptools.package-data]
+omega_agent_tools = ["official/*/*/*", "catalogs/*.json", "resource_catalogs/*.json"]
