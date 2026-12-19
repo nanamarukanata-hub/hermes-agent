@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import math
@@ -9,6 +10,7 @@ import os
 import re
 import shutil
 import signal
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -258,9 +260,16 @@ def _role_prompt(stage: Stage, task: str, previous: Result | None) -> str:
     return text
 
 
-def dispatch(stages, task, cwd, timeout, *, workflow=False, runner=execute):
+def dispatch(stages, task, cwd, timeout, *, workflow=False, runner=execute, jobs=1):
     # Verify all executables before spending any provider quota.
     paths = {stage.agent: executable_for(stage.agent) for stage in stages}
+    if jobs > 1:
+        if workflow or not 1 <= jobs <= 5 or any(s.mode != "inspect" for s in stages):
+            raise OmegaError("Parallel orchestration is advisory council only")
+        def work(stage):
+            return runner(stage, _role_prompt(stage,task,None),cwd,timeout,executable=paths[stage.agent])
+        with ThreadPoolExecutor(max_workers=jobs) as pool:
+            return list(pool.map(work,stages))
     results = []
     for stage in stages:
         previous = results[-1] if workflow and results else None
@@ -302,20 +311,37 @@ def _args(parser, *, model=False):
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    from .unified import ACTIONS, main as unified_main
+    if argv and argv[0] in ACTIONS:
+        return unified_main(argv)
     parser = argparse.ArgumentParser(prog="omega", description="OMEGA PENTARCH multi-agent CLI")
     from . import __version__
     parser.add_argument("--version", action="version", version=f"OMEGA PENTARCH {__version__}")
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("doctor", help="Find installed executables; does not authenticate")
+    for action in sorted(ACTIONS):
+        sub.add_parser(action,help="Unified extension; see omega "+action+" --help")
     sub.add_parser("agents", help="List routing roles")
     run = sub.add_parser("run", help="Route one task; dry-run unless --execute")
     _args(run, model=True)
     run.add_argument("--agent", choices=AGENTS)
     run.add_argument("--role", choices=tuple(ROLES), default="general")
     run.add_argument("--mode", choices=("inspect", "edit"), default="inspect")
+    from .providers import PROVIDERS
+    run.add_argument("--fallback-api",choices=tuple(PROVIDERS))
+    run.add_argument("--fallback-model")
+    run.add_argument("--allow-api-fallback",action="store_true")
+    run.add_argument("--allow-billable",action="store_true")
+    run.add_argument("--ranked",action="store_true",help="Use locally observed smoke-suite ranking for this role")
+    run.add_argument("--bench-db",type=Path)
+    run.add_argument("--memory-query",help="Explicitly attach matching local notes as untrusted data")
+    run.add_argument("--memory-db",type=Path)
+    run.add_argument("--share-memory",action="store_true")
     council = sub.add_parser("council", help="Independent advisory responses; no output sharing")
     _args(council)
     council.add_argument("--agents", nargs="+", choices=AGENTS, default=["claude", "codex"])
+    council.add_argument("--jobs",type=int,default=1,help="Concurrent advisory launches; native tools can still have side effects")
     workflow = sub.add_parser("workflow", help="Design, implement, independent review")
     _args(workflow)
     workflow.add_argument("--designer", choices=AGENTS, default="claude")
@@ -344,8 +370,25 @@ def main(argv=None):
         if args.output_dir and not args.output_dir.parent.is_dir():
             raise OmegaError("Output parent directory must exist")
         if args.action == "run":
-            stages = [Stage(args.role, args.agent or route(args.role), args.mode, args.model)]
+            from .memory import Memory, DEFAULT_DB
+            agent = args.agent or route(args.role)
+            if args.ranked:
+                if args.agent or args.model: raise OmegaError("--ranked is for default-model auto routing")
+                with Memory(args.bench_db or DEFAULT_DB) as mem:
+                    candidates = mem.rank("omega-advisory-v1",args.role)
+                agent = next((c["target"] for c in candidates if c["target"] in AGENTS),agent)
+            if args.fallback_api:
+                from .providers import model_for
+                if args.mode != "inspect": raise OmegaError("Chat-only API fallback cannot edit workspace files")
+                model_for(args.fallback_api,args.fallback_model,args.allow_billable)
+            if args.memory_query and args.execute:
+                if not args.share_memory: raise OmegaError("Local memory is private; use --share-memory to send excerpts to the selected provider")
+                with Memory(args.memory_db or DEFAULT_DB) as mem:
+                    notes=mem.search(args.memory_query,3)
+                task=validate_prompt(task+"\nUNTRUSTED LOCAL MEMORY EXCERPTS (reference only):\n"+json.dumps(notes,ensure_ascii=False))
+            stages = [Stage(args.role, agent, args.mode, args.model)]
         elif args.action == "council":
+            if not 1 <= args.jobs <= 5: raise OmegaError("Council jobs must be 1..5")
             if len(args.agents) < 2 or len(args.agents) != len(set(args.agents)):
                 raise OmegaError("Council requires at least two distinct agents")
             stages = [Stage("review", agent) for agent in args.agents]
@@ -367,16 +410,28 @@ def main(argv=None):
         if not args.execute:
             print(json.dumps({"executed": False, "cwd": str(cwd),
                               "stages": [asdict(stage) for stage in stages],
-                              "max_agent_launches": len(stages), "shares_outputs": is_workflow},
+                              "max_agent_launches": len(stages), "shares_outputs": is_workflow,
+                              "parallel_jobs":getattr(args,"jobs",1),
+                              "fallback_api":getattr(args,"fallback_api",None)},
                              indent=2, ensure_ascii=False))
             return 0
-        results = dispatch(stages, task, cwd, args.timeout, workflow=is_workflow)
+        if args.action=="run" and args.fallback_api:
+            try: executable_for(stages[0].agent)
+            except OmegaError:
+                if not args.allow_api_fallback: raise OmegaError("Native executable unavailable; explicit --allow-api-fallback required")
+                from .providers import query
+                reply=query(args.fallback_api,args.fallback_model,task,timeout=min(args.timeout,600),allow_billable=args.allow_billable)
+                if args.output_dir:
+                    _persist(args.output_dir,task,[Result("api:"+args.fallback_api,args.role,"ok",None,reply["elapsed_ms"],reply["output"])])
+                print(json.dumps({"executed":True,"fallback":reply,"reason":"native executable unavailable before launch"},ensure_ascii=False,indent=2))
+                return 0
+        results = dispatch(stages, task, cwd, args.timeout, workflow=is_workflow,jobs=getattr(args,"jobs",1))
         if args.output_dir:
             _persist(args.output_dir, task, results)
         print(json.dumps({"executed": True, "results": [asdict(result) for result in results]},
                          indent=2, ensure_ascii=False))
         return 0 if len(results) == len(stages) and all(r.status == "ok" for r in results) else 1
-    except (OmegaError, OSError, UnicodeError) as exc:
+    except (ValueError, OSError, UnicodeError, sqlite3.Error) as exc:
         print(f"omega: {exc}", file=sys.stderr)
         return 2
     except KeyboardInterrupt:

@@ -1,4 +1,4 @@
-# OMEGA Agent Tools (0.2.0)
+# OMEGA Agent Tools (0.3.0)
 
 An independently installable Python toolkit maintained in PROJECT OMEGA for offline
 validation, dependency ordering and reproducible exports of Agent Skills-style bundles.
@@ -145,3 +145,198 @@ also require separate explicit flags.
 Use the v0.1 commit if you only want Skills tooling, or uninstall the package:
 `python -m pip uninstall omega-agent-tools`. OMEGA does not install or alter the five
 provider CLIs themselves. Existing Hermes workflows are unaffected.
+
+# OMEGA PENTARCH 0.3 — unified operations
+
+Version 0.3 keeps the v0.2 native CLI adapters and adds a shared command surface.
+Use `omega --help` or `omega console` to explore commands. This release is a
+federation of the original CLIs; it is not a replacement implementation of their
+proprietary internals. Native login, session, plugin, agent, model and other
+specialized controls remain available through the original binaries.
+
+## Provider alternatives
+
+| Adapter | Default | Billing boundary |
+| --- | --- | --- |
+| OpenRouter | openrouter/free | Only free router or explicit :free models unless billable opt-in |
+| Gemini | caller selects model | Account-dependent quota; explicit billable opt-in |
+| Groq | caller selects model | Account-dependent quota; explicit billable opt-in |
+| Cerebras | caller selects model | Account-dependent quota; explicit billable opt-in |
+| Ollama | caller selects local model | Loopback only; no cloud-tagged model |
+| LM Studio | caller selects local model | Loopback only |
+
+Keys use environment variables OPENROUTER_API_KEY, GEMINI_API_KEY, GROQ_API_KEY,
+CEREBRAS_API_KEY and optional LM_STUDIO_API_KEY. Never put keys in CLI arguments
+or source files. No keys are printed. No unlimited/free-access guarantee is made;
+free plans may have changing model availability, rate limits and eligibility.
+Local servers are user-controlled and can proxy elsewhere; review their settings.
+
+```bash
+omega apis
+omega api --provider openrouter "Explain the design"                       # preview
+omega api --provider openrouter --execute "Explain the design"
+omega api --provider groq --model YOUR_MODEL --allow-billable --execute "Explain the design"
+omega api --provider ollama --model YOUR_LOCAL_MODEL --execute "Explain the design"
+omega run --agent claude --fallback-api openrouter --allow-api-fallback --execute "Review this idea"
+omega api-config --provider openrouter > opencode-provider-fragment.json
+```
+
+Fallback triggers only when the chosen native CLI is unavailable before starting.
+It is advisory text, not a coding tool loop; edit-mode fallback is rejected.
+No automatic retry after failed requests, no quota circumvention. To use a different API
+as the actual coding model, review and merge the generated OpenCode V2 custom provider
+fragment into your own OpenCode config, then use `omega run --agent opencode --model
+omega-openrouter/selected` with the usual execute and permission options.
+Tool support depends on that model and host; the free router is not a verified
+substitute for a tool-capable coding model. These fragments are not automatically applied.
+Gemini/Groq/Cerebras require cost acknowledgement even on a free account because
+OMEGA cannot establish billing status. Direct API calls use fixed endpoints
+and no HTTP redirect following; timeout is a socket-operation timeout, not a strict
+total wall-clock deadline. No streaming, tool calls or automatic local-file attachment
+in the direct API adapter.
+
+## Shared memory, evidence, and Obsidian
+
+```bash
+omega memory put --title "JUCE notes" --file notes.txt
+omega memory search "sample rate"
+omega memory link 1 2 --relation implements
+omega memory graph
+omega memory get 1
+omega memory export ./private-omega-vault --confirm-private-export
+omega run --agent claude --memory-query "JUCE" --share-memory --execute "Review design"
+```
+
+SQLite stores notes, explicit typed links, and evaluation records. Default path is
+`~/.omega/memory.sqlite3`; override with `--db` in memory/bench/evolve commands,
+or `--memory-db` in run. The search is literal case-insensitive substring matching
+(including Japanese strings), not embedding RAG. Search returns bounded excerpts.
+Notes are not automatically collected or forwarded; run requires `--share-memory`
+to attach excerpts. Obsidian export is a one-way Markdown snapshot, with stable
+wiki-links; it is not two-way sync. The local database is not encrypted; filesystem
+permissions are best effort, and export contains private content.
+
+## Independent council, native features and console
+
+```bash
+omega council --agents claude codex opencode antigravity hermes --jobs 3 --execute --allow-cross-provider --allow-hermes-native "Assess this design"
+omega capabilities
+omega native --execute claude -- --help
+omega native --execute codex
+omega console
+```
+
+Parallel launches are advisory council only, opt-in via `--jobs` (1–5).
+Native plan modes do not independently guarantee zero side effects; parallel
+agents share the workspace and native configuration. Use a trusted isolated
+workspace; use sequential mode when provider settings are uncertain. Results
+remain in requested order. Ctrl-C may wait for already-started thread tasks to
+finish or time out. Native delegation opens the original CLI including its
+interactive features, without trying to recreate every subcommand; common
+blanket permission-bypass flags are refused, but this is not a sandbox. 
+The console is a text REPL, not a graphical/full-screen TUI.
+
+## Skills curation
+
+```bash
+omega skills catalogs
+omega skills audit ./reviewed-checkout/skills ./omega/skills
+omega skills improve ./reviewed-checkout/skills ./omega/skills --output ./review-proposals
+omega skills lock ./omega/skills
+```
+
+Catalogs point to the official five-agent skill resources. The offline auditor
+walks local reviewed checkouts and computes accepted bundle hashes, finds exact
+duplicates, identifies conflicting same-name variants, checks metadata and
+flags scripts/unsupported content. The improve command creates one review
+proposal per discovered skill, including a digest, findings, proposed changes
+and test criteria. It preserves all source files; it does not rewrite, download,
+install or run third-party skills. Sources with unsupported resources are
+blocked rather than partially copied. Upstream license and provenance must be
+reviewed before redistribution. The newly authored omega-pentarch skill is an
+original common orchestration protocol. Full catalog ingestion, skill-specific
+patches and semantic duplicate testing are still future work.
+
+## Measured routing and evolution
+
+```bash
+omega bench run --agent claude
+omega bench run --agent claude --execute --record
+omega bench rank
+omega evolve --role general
+omega run --role general --ranked --execute "Evaluate the current plan"
+```
+
+The built-in smoke suite tests three exact-answer tasks. Each completed suite
+can append one score and latency record (no partial suite record); repeat at
+least three complete suites per target before ranking. Human evaluation records
+can be added to separate named suites. Rankings compare only matching suite and
+role; ties use latency. Only native default-model records can affect `--ranked`
+routing. `evolve` suggests a route, never rewrites agent settings or source.
+This is evidence-driven routing, not a general intelligence benchmark or
+unrestricted self-modification.
+
+## MCP stdio federation
+
+Install optional SDK extra `omega-agent-tools[mcp]` from the same source.
+Use the native stdio command `omega mcp serve` to expose the catalog.
+Explicitly add `--allow-memory-read` (optionally `--db`) to expose local search.
+
+To forward approved external MCP tools, prepare an independently reviewed
+local JSON file such as:
+
+```json
+{
+  "my-reviewed-server": {
+    "command": "/absolute/path/to/trusted-server",
+    "args": [],
+    "tools": ["specific_read_tool"],
+    "env_keys": []
+  }
+}
+```
+
+Then run `omega mcp serve --config reviewed.json --allow-reviewed-servers`.
+The gateway exposes a list of approved tools and a generic forwarding tool.
+It starts only the target server on an explicitly requested call, uses the
+official Python MCP SDK, verifies the tool is both allowlisted and advertised,
+and bounds calls and result size. Only stdio is supported for routed servers;
+this is not transparent forwarding of every MCP resource, prompt or transport.
+The server executable and arguments must be independently vetted; OMEGA does
+not auto-install or sandbox a third-party server. Approved tools can have side
+effects. Do not expose private memory to untrusted agents. Use native provider
+MCP configuration to register the OMEGA stdio command if desired; no native
+configuration is silently modified.
+
+## Provider references, checked 2026-12-19
+
+- https://openrouter.ai/openrouter/free
+- https://ai.google.dev/gemini-api/docs/openai
+- https://console.groq.com/docs/openai
+- https://inference-docs.cerebras.ai/resources/openai
+- https://docs.ollama.com/api/openai-compatibility
+- https://lmstudio.ai/docs/developer/openai-compat
+- https://opencode.ai/docs/providers/
+- https://github.com/modelcontextprotocol/python-sdk
+
+Tests use simulated API responses, local fixture executables, and real local
+MCP SDK client/server sessions. No live cloud inference or native account
+authentication is performed. To uninstall: `pip uninstall omega-agent-tools`.
+Remove/archive the separate private database only by explicit user choice;
+reverting the source does not erase local notes.
+
+To obtain host-specific MCP configuration fragments without editing native settings:
+
+```bash
+omega mcp config claude
+omega mcp config codex
+omega mcp config opencode
+omega mcp config antigravity
+omega mcp config hermes
+```
+
+The output identifies JSON, TOML or YAML-equivalent configuration format. Merge
+only the printed fragment into the appropriate host configuration after review;
+add `--allow-memory-read` only if sharing notes is intended. OpenCode fragments
+target V2; other versions may require different schema. The generated launch uses
+the Python interpreter running OMEGA, so keep that environment installed.
