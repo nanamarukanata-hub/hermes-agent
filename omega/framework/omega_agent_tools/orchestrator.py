@@ -40,6 +40,7 @@ class Stage:
     model: str | None = None
     claude_budget: float | None = None
     openclaw_timeout: int = 600
+    telemetry: bool = False
 
 
 @dataclass
@@ -89,6 +90,7 @@ def command(stage: Stage, prompt: str, executable: str) -> list[str]:
                     "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}']
     elif agent == "codex":
         cmd = [executable, "exec", "--sandbox", "read-only" if mode == "inspect" else "workspace-write"]
+        if stage.telemetry:cmd += ["--json","--ephemeral","--skip-git-repo-check"]
     elif agent == "opencode":
         cmd = [executable, "run", "--standalone", "--agent", "plan" if mode == "inspect" else "build"]
     elif agent == "antigravity":
@@ -202,10 +204,31 @@ def execute(stage: Stage, prompt: str, cwd: Path, timeout: int,
                 if not isinstance(session_id, str):
                     session_id = None
                 output = result["result"]
+                metrics=result.get("usage")
+                if isinstance(metrics,dict):usage={k:v for k,v in metrics.items() if k in {"input_tokens","output_tokens","cache_read_input_tokens","cache_creation_input_tokens"} and type(v) is int and v>=0}
+                cost=result.get("total_cost_usd")
+                if type(cost) in {int,float} and math.isfinite(cost) and cost>=0:cost_usd=cost
                 if result.get("is_error"):
                     status = "failed"
             except (ValueError, TypeError):
                 status = "invalid-output"
+        if stage.agent=="codex" and stage.telemetry and status=="ok" and not cut1:
+            try:
+                events=[json.loads(line) for line in output.splitlines() if line.strip()]
+                replies=[];complete=[]
+                for event in events:
+                    if not isinstance(event,dict):raise ValueError("Unexpected event")
+                    if event.get("type")=="thread.started":session_id=event.get("thread_id")
+                    if event.get("type")=="item.completed":
+                        item=event.get("item",{})
+                        if item.get("type")=="agent_message" and isinstance(item.get("text"),str):replies.append(item["text"])
+                    if event.get("type")=="turn.completed":complete.append(event.get("usage"))
+                    if event.get("type") in {"turn.failed","error"}:raise ValueError("Failed Codex event")
+                if len(complete)!=1 or not replies:raise ValueError("Missing completion or final message")
+                metrics=complete[0]
+                if isinstance(metrics,dict):usage={k:v for k,v in metrics.items() if k in {"input_tokens","cached_input_tokens","output_tokens","reasoning_output_tokens"} and type(v) is int and v>=0}
+                output=replies[-1]
+            except (ValueError,TypeError,AttributeError):status="invalid-output"
         if stage.agent=="openclaw" and status=="ok":
             try:
                 result=json.loads(output)

@@ -5,7 +5,7 @@ from pathlib import Path
 from . import upstream_skills as upstream
 
 ROOT=Path(__file__).with_name("official")
-VENDOR={"openclaw/openclaw":"openclaw","openai/skills":"codex","anthropics/skills":"claude","google-gemini/demolab":"gemini","NousResearch/hermes-agent":"hermes"}
+VENDOR={"openclaw/openclaw":"openclaw","openai/skills":"codex","anthropics/skills":"claude","google-gemini/demolab":"gemini","google-gemini/gemini-skills":"antigravity","NousResearch/hermes-agent":"hermes"}
 
 def registry():
     rows=[]
@@ -83,6 +83,10 @@ class Active:
         return body
 
 def activate(name="auto",profile=None,task="",local_dir=None):
+    if name.startswith("catalog:"):
+        if not local_dir:raise ValueError("Catalog sources require --skill-dir pointing at an exact reviewed checkout")
+        from .catalog_runtime import activate as catalog_activate
+        return catalog_activate(name,local_dir)
     if name=="none":
         if local_dir:raise ValueError("--skill none conflicts with --skill-dir")
         return None

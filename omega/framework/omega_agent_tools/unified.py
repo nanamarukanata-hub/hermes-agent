@@ -82,7 +82,9 @@ def setup():
     from .source_import import SOURCES
     fetch.add_argument("--provider",choices=tuple(SOURCES),required=True);fetch.add_argument("--revision",required=True)
     fetch.add_argument("--output",type=Path,required=True);fetch.add_argument("--execute",action="store_true")
-    ss.add_parser("active",help="List pinned skill runtime availability")
+    ss.add_parser("active",help="List reviewed pinned skill runtime availability")
+    inv=ss.add_parser("inventory",help="List hash-pinned wider upstream catalogs; not hand-reviewed adaptations")
+    inv.add_argument("--scope");inv.add_argument("--query");inv.add_argument("--summary",action="store_true")
     detail=ss.add_parser("inspect-official");detail.add_argument("name");detail.add_argument("--skill-dir",type=Path);detail.add_argument("--section");detail.add_argument("--entrypoint",action="store_true")
     ss.add_parser("optimized",help="List exact reviewed upstream skill adaptations")
     opt=ss.add_parser("optimize",help="Adapt pinned official skills in a new local directory")
@@ -206,6 +208,11 @@ def main(argv):
                 if not args.execute:_print({"executed":False,"provider":args.provider,"revision":args.revision});return 0
                 from .source_import import fetch
                 _print(fetch(args.provider,args.revision,args.output));return 0
+            if args.op=="inventory":
+                from .catalog_runtime import inventory
+                data=inventory(args.scope,args.query)
+                if args.summary:data.pop("entries")
+                _print(data);return 0
             if args.op=="active":
                 from .active_skills import registry
                 _print(registry());return 0

@@ -9,7 +9,7 @@ from pathlib import Path
 from . import profiles,context,providers,independent,research,sync
 from .memory import DEFAULT_DB
 
-ACTIONS={"profiles","context","agent","research","session","sync","slash","test","goal","interview","btw"}
+ACTIONS={"profiles","context","agent","research","session","sync","slash","test","goal","interview","btw","quality","compat"}
 # Explicit common operations; proprietary vendor-only commands are not silently emulated.
 SLASH={
     "plan":["run","--role","design","--profile","reasoning"],
@@ -44,6 +44,11 @@ SLASH={
     "claw-cron":["claw","automations"],
     "claw-memory":["claw","memory"],
     "claw-sessions":["claw","sessions"],
+    "quality":["quality"],
+    "compat":["compat","matrix"],
+    "schedule":["compat","schedule"],
+    "artifact":["compat","artifact"],
+    "skill-inventory":["skills","inventory"],
     "workflow":["workflow"],
     "build":["agent"],
     "code":["agent"],
@@ -105,6 +110,12 @@ def slash_command(argv):
 def show(value):print(json.dumps(value,ensure_ascii=False,indent=2))
 
 def main(argv):
+    if argv and argv[0]=="quality":
+        from .quality import main as quality_main
+        return quality_main(argv[1:])
+    if argv and argv[0]=="compat":
+        from .compat import main as compat_main
+        return compat_main(argv[1:])
     p=argparse.ArgumentParser(prog="zenith");sub=p.add_subparsers(dest="action",required=True)
     sub.add_parser("slash")
     pr=sub.add_parser("profiles");pr.add_argument("name",nargs="?",choices=tuple(profiles.PROFILES))

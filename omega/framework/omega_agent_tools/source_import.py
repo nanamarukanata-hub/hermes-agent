@@ -12,8 +12,10 @@ SOURCES={"openclaw":("openclaw/openclaw",("skills/",)),
          "gemini":("google-gemini/demolab",("skills/",)),
          "claude":("anthropics/skills",("skills/",)),
          "codex":("openai/skills",("skills/",)),
+         "codex-plugins":("openai/plugins",("plugins/",".agents/skills/")),
+         "antigravity-gemini":("google-gemini/gemini-skills",("skills/",)),
          "hermes":("NousResearch/hermes-agent",("skills/","optional-skills/")),
-         "opencode":("anomalyco/opencode",(".opencode/skills/",))}
+         "opencode":("anomalyco/opencode",(".opencode/skills/","packages/plugins/","packages/core/src/plugin/skill/"))}
 MAX_ARCHIVE=64*1024*1024
 MAX_TOTAL=128*1024*1024
 

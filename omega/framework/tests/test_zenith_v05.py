@@ -10,7 +10,7 @@ from omega_agent_tools import active_skills as active, independent, session_tool
 class ExpansionTests(unittest.TestCase):
     def test_catalog_all_pinned_claude(self):
         rows=active.registry()
-        self.assertEqual(len(rows),103)
+        self.assertEqual(len(rows),119)
         self.assertEqual(len([r for r in rows if r["repo"]=="anthropics/skills"]),19)
         self.assertEqual(len([r for r in rows if r["bundled"]]),13)
         for row in rows:

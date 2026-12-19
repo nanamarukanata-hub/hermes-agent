@@ -1,4 +1,4 @@
-# Zenith Agent (0.6.0)
+# Zenith Agent (0.7.0)
 
 An independently installable Python toolkit maintained in PROJECT OMEGA for offline
 validation, dependency ordering and reproducible exports of Agent Skills-style bundles.
@@ -622,3 +622,126 @@ The native OpenClaw binary, authenticated provider calls, Gateway, scheduled
 jobs, connected channels and external services have not been live-tested.
 The integration is verified with subprocess fixtures, pinned source hashes,
 and offline CLI tests, not a claim of full native feature parity.
+
+# Zenith Agent 0.7 — expanded official-source inventory, compatibility and quality
+
+This release keeps the previous 103 individually adapted official skills and
+adds 16 source-specific, hash-checked routes (total **119**; 13 ship as bundles).
+The additional routes are local-only, including all six skills in the public
+Gemini skills repository, six selected Hermes skills and four legacy Codex
+skills. Their original entrypoints total 252,862 UTF-8 bytes; compact routes total
+26,282 bytes. These are document sizes, not observed model tokens.
+
+A separate **828-entry** source inventory pins exact Git blob hashes and commits:
+- Hermes: 43 bundled + 142 optional at ed5af249856f55241b3e25f670b7101242764bc4.
+- Codex: 44 legacy OpenAI skills at 49f948faa9258a0c61caceaf225e179651397431;
+  566 SKILL.md paths in the successor OpenAI Plugins repository at
+  9eb71b6f05d57134d5f7ec35875f9e6bf0338eb4 (includes partner plugin skills;
+  not all are OpenAI-authored or redistributable).
+- OpenCode: 8 repository developer skills, 14 Figma plugin skills, and 2 actual
+  built-in Markdown prompts at b7600c4ea139d1081ed2ecc5a22a5d0b9755e4f9.
+  Test fixtures and built-in API reference pages are excluded.
+- Google: 6 public Gemini skills bundled with Antigravity at
+  f4f25e3c8b55af599231b0a00f97dfd56d031cb2, plus 3 DemoLab skills at
+  482f4ef68d6faf4daca4443aca7a63d073f8f21d.
+  The signed-in Antigravity marketplace and nonpublic bundled skills are not enumerated.
+
+Inventory counts overlap with individually adapted skills; do not add the
+numbers together. Inventory records are source metadata, not copied proprietary
+skill contents, hand-reviewed transformations, permission grants or functional
+test proof. The generic source loader verifies the exact local original Git blob
+and exposes original sections, including the preamble, through Zenith's
+existing native and API paths. It does not execute upstream scripts, verify
+resource hashes or auto-select arbitrary catalog skills. Review their license,
+resources and side effects; use the existing `--share-skill` consent.
+
+```bash
+zenith /skill-inventory --summary
+zenith skills inventory --query gemini-api-dev
+zenith skills inspect-official 'catalog:google-gemini/gemini-skills:skills/gemini-api-dev/SKILL.md' --skill-dir ./gemini-skills
+zenith /code "Implement the API client" --skill 'catalog:google-gemini/gemini-skills:skills/gemini-api-dev/SKILL.md' --skill-dir ./gemini-skills
+zenith skills optimize --repository google-gemini/gemini-skills --source ./gemini-skills --output ./adapted-gemini --apply
+zenith /compat --agent antigravity
+zenith /schedule create ./queue.json '2026-12-20T09:00:00+09:00' 'Review release notes' --every-hours 24 --apply
+zenith /schedule due ./queue.json
+zenith /artifact ./reviewed-output-directory
+```
+
+The scheduling feature is a local instruction queue with UTC timestamps, optional
+fixed-hour recurrence and immutable completion snapshots; **no daemon or job
+is started**. Artifact inspection enumerates files and SHA-256 hashes, not
+rendered visual quality. The compatibility matrix separates independently
+implemented equivalents from native-only delegation and unavailable features.
+Proprietary remote state, native panels, marketplace access and entitlement
+are not reproduced. Native commands require the appropriate installed product,
+credentials and consent, and may incur vendor usage charges.
+
+## Reproducible quality and token measurement
+
+```bash
+zenith quality status
+zenith quality run --target openrouter=openrouter/free
+zenith quality run --target openrouter=openrouter/free --execute --report ./quality.json --blind ./blind.json
+zenith quality native --agent claude --agent codex --agent opencode --agent antigravity --agent hermes --agent openclaw
+zenith quality score ./quality.json ./ratings.json
+```
+
+The four synthetic cases cover Japanese fiction, English fiction, exact
+reasoning and an accessible responsive design specification. A report preserves
+actual model IDs, provider usage, timings, failure state and output hashes.
+Native telemetry reads structured Codex JSONL, Claude and OpenClaw usage
+when available, not derived estimates. Only reasoning is automatically scored;
+an evaluator rates five criteria per blind writing/design response from 0–4.
+The separate blind file omits provider IDs; do not supply the identity-bearing
+report to the evaluator. Textual design specification is not pixel validation.
+No rankings are declared without completed comparable evidence.
+
+The `quality savings --target PROVIDER=FIXED_MODEL --skill creative-project
+--case fiction-ja` command compares original vs compact prompts. Add
+`--execute` only after review. It requires a fixed model, checks returned model
+identity and actual prompt token metrics, and refuses unsupported prompt sizes.
+Two observed requests are not a universal guarantee of quality or cost reduction.
+
+OpenRouter free models require an API key and are quota-limited. Existing
+Gemini, Groq and Cerebras adapters require explicit billing-risk confirmation
+because account quotas cannot be verified; Ollama and LM Studio require local
+servers and installed models. A paid fallback is never automatic. GitHub Models
+has been retired and current Hugging Face free users receive no included
+Inference Providers credits; neither is represented as a free fallback.
+
+### Actual environment observations, 2026-12-19
+
+- 25 public pinned source documents fetched and blob-verified, including all
+  six public Gemini skills, both OpenCode built-in prompts and representative
+  Hermes/Codex/plugin files; progressive sections reconstruct the exact text.
+- Catalog paths observed: 828; full content/dependency validation across all 828
+  not performed.
+- Codex CLI 0.172.0-alpha.2 was installed and reported ChatGPT sign-in.
+  A synthetic ephemeral read-only JSONL benchmark was attempted; it failed
+  before the first model answer because its app-server initialization could not
+  open a read-only state filesystem. Zero successful native answers or usage.
+  No credentials were extracted or copied.
+- OpenRouter/Gemini/Groq/Cerebras credential environment variables absent;
+  local Ollama and LM Studio loopback ports unavailable. OpenRouter benchmark
+  correctly stopped at missing-credential (no API request). No real cross-model
+  scores, API charges or token savings measured in this environment.
+- Source and fixture checks, not live third-party operation, validate these additions.
+
+Public source references:
+- https://github.com/openai/skills
+- https://github.com/openai/plugins
+- https://github.com/NousResearch/hermes-agent/tree/main/skills
+- https://github.com/NousResearch/hermes-agent/tree/main/optional-skills
+- https://opencode.ai/docs/skills
+- https://opencode.ai/docs/cli/commands/
+- https://antigravity.google/docs/skills/
+- https://antigravity.google/docs/cli/reference/
+- https://github.com/google-gemini/gemini-skills
+- https://openrouter.ai/collections/free-models/
+- https://console.groq.com/docs/rate-limits
+- https://docs.github.com/en/github-models
+- https://huggingface.co/docs/inference-providers/main/pricing
+
+Rollback: use the previous v0.6 source commit or wheel, and retain prior local
+queue snapshots and unmodified source checkouts. No Hermes runtime files or
+upstream root settings were changed.
