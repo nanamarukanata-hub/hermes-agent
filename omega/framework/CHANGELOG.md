@@ -1,5 +1,20 @@
 # Zenith Agent changelog
 
+## 0.10.0 — 2026-12-19
+
+- Fullscreen keyboard-driven TUI with searchable commands, readiness, responsive
+  single/two-pane rendering, static snapshots, terminal cleanup and explicit
+  command confirmation. Existing console/JSON remain available.
+- Curated vendor command registry and local/native/restricted/removed distinctions;
+  safe local version/help probes; goal pause/resume/cancel, explicit state changes.
+- Resolve supported Windows npm shims without shell execution and validate the
+  Windows UTF-16 command-line limit.
+- Distinguish model execution failures from missing usage; do not claim successful
+  quality comparisons when cases fail or usage is incomplete.
+- Add isolated GitHub Actions matrix for Windows, macOS and Linux.
+- 138 offline tests passed locally; live Codex test attempted but failed before
+  an answer. See VERIFICATION.md for scope and limitations.
+
 ## 0.9.0 — 2026-12-19
 
 - New terminal dashboard and keyboard command palette; accessible text status,

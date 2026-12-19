@@ -78,8 +78,9 @@ def command(stage: Stage, prompt: str, executable: str) -> list[str]:
         raise OmegaError("Invalid provider or mode")
     if model is not None and not MODEL.fullmatch(model):
         raise OmegaError("Invalid model identifier")
+    prefix=launcher_argv(agent,executable)
     if agent == "claude":
-        cmd = [executable, "--output-format", "json", "--max-turns", "12", "--permission-mode",
+        cmd = [*prefix, "--output-format", "json", "--max-turns", "12", "--permission-mode",
                "plan" if mode == "inspect" else "default"]
         if stage.claude_budget is not None:
             if not math.isfinite(stage.claude_budget) or not 0 < stage.claude_budget <= 1000:
@@ -89,12 +90,12 @@ def command(stage: Stage, prompt: str, executable: str) -> list[str]:
             cmd += ["--tools", "Read,Glob,Grep", "--disallowedTools", "mcp__*",
                     "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}']
     elif agent == "codex":
-        cmd = [executable, "exec", "--sandbox", "read-only" if mode == "inspect" else "workspace-write"]
+        cmd = [*prefix, "exec", "--sandbox", "read-only" if mode == "inspect" else "workspace-write"]
         if stage.telemetry:cmd += ["--json","--ephemeral","--skip-git-repo-check"]
     elif agent == "opencode":
-        cmd = [executable, "run", "--standalone", "--agent", "plan" if mode == "inspect" else "build"]
+        cmd = [*prefix, "run", "--standalone", "--agent", "plan" if mode == "inspect" else "build"]
     elif agent == "antigravity":
-        cmd = [executable, "--output-format", "text", "--sandbox",
+        cmd = [*prefix, "--output-format", "text", "--sandbox",
                "--mode", "plan" if mode == "inspect" else "accept-edits"]
     elif agent == "openclaw":
         # Official agent exec: temporary state, no Gateway or channel delivery.
@@ -102,17 +103,19 @@ def command(stage: Stage, prompt: str, executable: str) -> list[str]:
         allow=["read"] if mode=="inspect" else ["read","write","edit","apply_patch"]
         override={"tools":{"profile":"coding","allow":allow,"deny":["exec","process","browser","message","cron","automations","sessions_spawn","sessions_send","nodes","gateway","secrets"]}}
         if not 1<=stage.openclaw_timeout<=3600:raise OmegaError("Invalid OpenClaw timeout")
-        cmd=[executable,"agent","exec","--isolated","--code-mode","direct","--config-override",json.dumps(override,separators=(",",":")),"--timeout",str(stage.openclaw_timeout),"--json"]
+        cmd=[*prefix,"agent","exec","--isolated","--code-mode","direct","--config-override",json.dumps(override,separators=(",",":")),"--timeout",str(stage.openclaw_timeout),"--json"]
     else:
         # Hermes retains native tool and gateway settings; explicit consent is required.
-        cmd = [executable, "chat", "--oneshot", "--max-turns", "12"]
+        cmd = [*prefix, "chat", "--oneshot", "--max-turns", "12"]
     if model:
         cmd += ["--model", model]
     if agent == "hermes":
-        return cmd + ["-q", prompt]
-    if agent in {"claude", "antigravity"}:
-        return cmd + ["-p", prompt]
-    return cmd + [prompt]
+        cmd += ["-q", prompt]
+    elif agent in {"claude", "antigravity"}:
+        cmd += ["-p", prompt]
+    else:cmd += [prompt]
+    validate_launch_size(cmd)
+    return cmd
 
 
 def executable_for(agent: str) -> str:
@@ -121,10 +124,23 @@ def executable_for(agent: str) -> str:
     path = shutil.which(BINARIES[agent])
     if not path:
         raise OmegaError(f"{agent}: executable {BINARIES[agent]!r} not found")
-    # Windows batch shims can be implicitly shell-interpreted even with shell=False.
-    if os.name == "nt" and Path(path).suffix.lower() in {".cmd", ".bat"}:
-        raise OmegaError(f"{agent}: use an official native executable or WSL; batch shims unsupported")
-    return str(Path(path).absolute())
+    result=str(Path(path).absolute())
+    # Validate known npm wrappers; never execute shell shims.
+    launcher_argv(agent,result)
+    return result
+
+def launcher_argv(agent,executable):
+    if Path(executable).suffix.lower() in {".cmd",".bat"}:
+        from .windows import resolve_npm
+        try:return resolve_npm(agent,executable)
+        except ValueError as exc:raise OmegaError(f"{agent}: {exc}") from None
+    return [str(executable)]
+
+def validate_launch_size(argv):
+    if os.name=="nt":
+        from .windows import check_command_size
+        try:check_command_size(argv)
+        except ValueError as exc:raise OmegaError(str(exc)) from None
 
 
 def doctor() -> dict:
@@ -394,6 +410,9 @@ def main(argv=None):
     if argv and argv[0] == "dashboard":
         from .terminal import main as dashboard_main
         return dashboard_main(argv[1:] + (["--json"] if json_requested else []))
+    if argv and argv[0] == "tui":
+        from .tui import main as tui_main
+        return tui_main(argv[1:])
     if argv and argv[0] in ZENITH_ACTIONS:return zenith_main(argv)
     from .unified import ACTIONS, main as unified_main
     if argv and argv[0] in ACTIONS:
@@ -405,6 +424,7 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="action", required=True)
     sub.add_parser("doctor", help="Find installed executables; does not authenticate")
     sub.add_parser("dashboard", help="Human-readable local status; --json for automation")
+    sub.add_parser("tui", help="Full-screen searchable command navigator")
     for action in sorted(ACTIONS|ZENITH_ACTIONS):
         sub.add_parser(action,help="Unified extension; see zenith "+action+" --help")
     sub.add_parser("agents", help="List routing roles")

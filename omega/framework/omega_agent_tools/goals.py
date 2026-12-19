@@ -41,7 +41,7 @@ def _save(path,doc):
 
 def check(path,ident,status,evidence,apply=False):
     doc=read(path)
-    if doc["status"]!="active":raise ValueError("Goal is completed")
+    if doc["status"]!="active":raise ValueError("Goal is not active")
     if status not in {"pass","fail","blocked"}:raise ValueError("Invalid criterion status")
     row=next((r for r in doc["criteria"] if r["id"]==ident),None)
     if row is None:raise ValueError("Unknown criterion")
@@ -51,8 +51,19 @@ def check(path,ident,status,evidence,apply=False):
 
 def finish(path,apply=False):
     doc=read(path)
-    if doc["status"]!="active":raise ValueError("Goal already completed")
+    if doc["status"]!="active":raise ValueError("Goal is not active")
     if any(r["status"]!="pass" or not r.get("evidence") for r in doc["criteria"]):raise ValueError("All acceptance criteria need passing evidence")
     doc["status"]="completed"
     if apply:_save(path,doc)
     return {"applied":apply,"goal":doc,"note":"Completion represents operator-supplied acceptance evidence."}
+
+
+def transition(path,action,apply=False):
+    """Explicit, reversible pause/resume; cancel preserves evidence."""
+    doc=read(path)
+    allowed={"pause":({"active"},"paused"),"resume":({"paused"},"active"),"cancel":({"active","paused"},"cancelled")}
+    if action not in allowed or doc.get("status") not in allowed[action][0]:
+        raise ValueError("Invalid goal state transition")
+    doc["status"]=allowed[action][1]
+    if apply:_save(path,doc)
+    return {"applied":apply,"goal":doc,"note":"Local goal state only; no daemon, model request or active process is started/stopped."}

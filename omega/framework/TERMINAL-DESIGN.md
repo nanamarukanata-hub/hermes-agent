@@ -1,4 +1,27 @@
-# Zenith terminal design: Observatory
+# Zenith terminal design: Observatory 0.10.0
+
+## Fullscreen navigator
+
+The original dashboard and console remain accessible; `zenith tui` adds a
+separate full-screen command workspace. Wide terminals show the searchable
+command list alongside selection details and local readiness. Narrow terminals
+prioritize the selected command and navigation. The layout intentionally uses
+the existing Observatory visual identity, not another vendor's proprietary UI.
+
+- Keyboard: arrows, Page Up/Down, typed query, Backspace, Ctrl+R refresh,
+  Enter to enter the cooked command confirmation flow, Escape/Ctrl+C to exit.
+- Explicit action confirmation; never launch a model when merely navigating.
+- No false network/auth/billing telemetry, no color-only status.
+- Output width is constrained using terminal cell widths; alternate screen
+  and cursor visibility are restored on exit/error. Windows virtual terminal
+  support is detected; non-TTY output falls back to a plain snapshot.
+- `zenith tui --snapshot --width 100 --height 26` creates a reviewable static
+  layout. `--plain` and NO_COLOR disable styling.
+- Verification includes a real POSIX pseudo-terminal test, snapshot tests and
+  Windows launcher fixtures. Actual Windows/macOS runner results are separate.
+
+## Previous dashboard design (0.9.0)
+
 
 ## Scope and design review
 

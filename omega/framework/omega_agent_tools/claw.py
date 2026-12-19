@@ -36,7 +36,7 @@ def inspect(operation,*,name=None,cwd=None,timeout=90,execute=False,consent=Fals
     directory=Path(cwd or Path.cwd()).resolve(strict=True)
     if not directory.is_dir():raise ValueError("Working directory is not a directory")
     with tempfile.TemporaryFile() as out,tempfile.TemporaryFile() as err:
-        proc=subprocess.Popen([exe,*argv],cwd=directory,stdin=subprocess.DEVNULL,stdout=out,stderr=err,shell=False,start_new_session=(os.name=="posix"))
+        proc=subprocess.Popen([*orch.launcher_argv("openclaw",exe),*argv],cwd=directory,stdin=subprocess.DEVNULL,stdout=out,stderr=err,shell=False,start_new_session=(os.name=="posix"))
         timed_out=False
         try:proc.wait(timeout=timeout)
         except subprocess.TimeoutExpired:orch._stop(proc);timed_out=True

@@ -1,4 +1,4 @@
-# Zenith Agent (0.9.0)
+# Zenith Agent (0.10.0)
 
 An independently installable Python toolkit maintained in PROJECT OMEGA for offline
 validation, dependency ordering and reproducible exports of Agent Skills-style bundles.
@@ -16,6 +16,11 @@ zenith --version
 zenith dashboard                 # local setup, no provider calls
 zenith dashboard --json          # automation
 zenith console                   # interactive command palette
+zenith tui                       # fullscreen keyboard navigator
+zenith tui --snapshot --width 100 --height 26  # static preview
+zenith compat commands --summary # curated vendor command inventory
+zenith compat command claude ultrareview      # describe available route
+zenith /antigravity:swarm         # native-only plan; no execution
 zenith /ultrarebiw "Review the repository"   # preview
 zenith /DeepResearch "Research the topic"    # preview; existing flags apply
 ```
@@ -25,6 +30,15 @@ Use `--plain`, or set `NO_COLOR`, to disable ANSI. Native agent and API status
 means local availability or configuration only — authentication, connectivity
 and billing are unverified. Existing commands keep their machine-readable
 JSON contract; provider calls still need explicit execution/consent.
+
+Version 0.10 adds a fullscreen, responsive, keyboard-first navigator and 380
+curated command entries across Claude Code, Codex, OpenCode, Antigravity,
+Hermes and OpenClaw. A local-equivalent route implements the objective, not
+identical vendor flags, state, UX or tools. Native-only, restricted and removed
+commands remain explicitly marked. The command inventory is not exhaustive.
+Known Windows npm launchers are resolved to their validated underlying bin
+without executing a shell wrapper. The CI matrix tests Windows, macOS and Linux
+without credentials or live model calls. Actual CI outcomes are in GitHub Actions.
 
 See [TERMINAL-DESIGN.md](TERMINAL-DESIGN.md), [CHANGELOG.md](CHANGELOG.md), and
 [VERIFICATION.md](VERIFICATION.md). Historical release sections below describe

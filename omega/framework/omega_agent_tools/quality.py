@@ -82,6 +82,23 @@ def run(targets,cases=None,*,execute=False,allow_billable=False,allow_cross_prov
             "successful_cases":sum(x["status"]=="ok" for x in results),
             "note":"Design evaluates specification, not rendered pixels. Fiction/design need independent 0–4 rubric scores. Usage is provider-reported; missing values never imputed."}
 
+def _failure_kind(reply):
+    """Classify local failure without returning private vendor stderr."""
+    error=(reply.error+"\n"+reply.output).casefold()
+    if reply.status=="timeout":return "timeout"
+    if "read-only file system" in error or "read-only filesystem" in error:return "read-only-state"
+    if "app-server" in error and ("init" in error or "failed" in error):return "app-server-initialization"
+    if any(x in error for x in ("unauthorized","authentication failed","not logged in","invalid api key")):return "authentication"
+    if any(x in error for x in ("rate limit","too many requests","quota exceeded")):return "quota-or-rate-limit"
+    if any(x in error for x in ("unknown option","unexpected argument","unrecognized option")):return "cli-contract-mismatch"
+    if any(x in error for x in ("network","connection refused","dns","could not resolve")):return "connectivity"
+    return "native-failure"
+
+def _usage_complete(agent,usage):
+    required={"codex":("input_tokens","output_tokens"),"claude":("input_tokens","output_tokens"),
+              "openclaw":("input","output","total")}.get(agent,())
+    return bool(required) and all(type(usage.get(k)) is int and usage[k]>=0 for k in required)
+
 def native_run(agents,cases=None,*,models=None,execute=False,allow_native=False,allow_cross_provider=False,timeout=90,runner=None):
     """Compare installed native CLI outputs on synthetic cases, with consent."""
     import tempfile
@@ -107,8 +124,10 @@ def native_run(agents,cases=None,*,models=None,execute=False,allow_native=False,
                 reply=runner(o.Stage("review",agent,model=models.get(agent),telemetry=True),"Synthetic public benchmark; answer directly without tools or files.\n"+CASES[case],Path(temp),timeout,executable=exe)
             row={"id":ident,"provider":agent,"requested_model":models.get(agent),"returned_model":None,"case":case,"status":reply.status,
                  "usage":reply.usage or {},"elapsed_ms":reply.elapsed_ms,"requests_attempted":1,"cost_usd":reply.cost_usd,
-                 "usage_complete":False}
+                 "usage_complete":_usage_complete(agent,reply.usage or {})}
             if reply.status!="ok":
+                row["failure_kind"]=_failure_kind(reply)
+                row["returncode"]=reply.returncode
                 results.append(row);break
             row["output_sha256"]=hashlib.sha256(reply.output.encode()).hexdigest()
             if case=="reasoning":row["exact_score"]=reasoning_score(reply.output)
@@ -206,6 +225,10 @@ def main(argv):
             else:result=run(a.target,a.case,execute=a.execute,allow_billable=a.allow_billable,allow_cross_provider=a.allow_cross_provider,timeout=a.timeout,max_tokens=a.max_tokens)
             if a.report:_save(a.report,result)
             if a.blind and a.execute:_save(a.blind,result["blind"])
-        print(json.dumps(result,ensure_ascii=False,indent=2));return 0
+        print(json.dumps(result,ensure_ascii=False,indent=2))
+        if result.get("executed"):
+            if a.op in ("native","run") and result.get("successful_cases",0)<result.get("max_requests",0):return 1
+            if a.op=="savings" and result.get("status")!="ok":return 1
+        return 0
     except (ValueError,OSError) as exc:
         print(f"zenith quality: {exc}",file=sys.stderr);return 2

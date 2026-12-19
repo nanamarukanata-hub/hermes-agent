@@ -125,7 +125,9 @@ def _native(args):
            x.endswith("=danger-full-access") or x.endswith("=bypassPermissions") for x in argv):
         raise ValueError("Blanket permission-bypass options are not exposed")
     cwd=args.cwd.resolve(strict=True)
-    return subprocess.call([orch.executable_for(args.agent),*argv],cwd=cwd,shell=False)
+    command=[*orch.launcher_argv(args.agent,orch.executable_for(args.agent)),*argv]
+    orch.validate_launch_size(command)
+    return subprocess.call(command,cwd=cwd,shell=False)
 
 def _benchmark(args):
     if args.op=="rank":

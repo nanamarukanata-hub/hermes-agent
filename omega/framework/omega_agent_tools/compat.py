@@ -132,6 +132,13 @@ def artifacts(root):
 def main(argv):
     p=argparse.ArgumentParser(prog="zenith compat");s=p.add_subparsers(dest="op",required=True)
     m=s.add_parser("matrix");m.add_argument("--agent",choices=("claude","codex","opencode","antigravity","hermes","openclaw"))
+    from . import command_compat
+    commands=s.add_parser("commands",help="Documented vendor slash-command inventory")
+    commands.add_argument("--agent",choices=tuple(command_compat.VENDOR));commands.add_argument("--query");commands.add_argument("--summary",action="store_true")
+    cmd=s.add_parser("command",help="Plan one vendor-qualified command, never execute it")
+    cmd.add_argument("agent",choices=tuple(command_compat.VENDOR));cmd.add_argument("command")
+    probe=s.add_parser("probe",help="Inspect installed vendor --version and command --help")
+    probe.add_argument("--agent",choices=tuple(command_compat.VENDOR),required=True);probe.add_argument("--execute",action="store_true");probe.add_argument("--timeout",type=int,default=10)
     a=s.add_parser("artifact");a.add_argument("root",type=Path)
     q=s.add_parser("schedule");ss=q.add_subparsers(dest="schedule_op",required=True)
     c=ss.add_parser("create");c.add_argument("path",type=Path);c.add_argument("when");c.add_argument("task");c.add_argument("--every-hours",type=int);c.add_argument("--apply",action="store_true")
@@ -146,12 +153,17 @@ def main(argv):
     a=p.parse_args(argv)
     try:
         if a.op=="matrix":r=matrix(a.agent)
+        elif a.op=="commands":
+            r=command_compat.inventory(a.agent,a.query)
+            if a.summary:r.pop("entries")
+        elif a.op=="command":r=command_compat.plan(a.agent,a.command)
+        elif a.op=="probe":r=command_compat.probe(a.agent,a.execute,a.timeout)
         elif a.op=="artifact":r=artifacts(a.root)
         elif a.schedule_op=="create":r=schedule_create(a.path,a.when,a.task,a.every_hours,a.apply)
         elif a.schedule_op=="list":r=_read(a.path)
         elif a.schedule_op=="due":r=schedule_due(a.path,a.now)
         elif a.schedule_op=="run":r=schedule_run(a.path,a.id,a.output,a.provider,a.model,now=a.now,execute=a.execute,share_task=a.share_task,allow_billable=a.allow_billable,timeout=a.timeout,max_tokens=a.max_tokens)
         else:r=schedule_complete(a.path,a.id,a.output,a.now,a.apply)
-        print(json.dumps(r,ensure_ascii=False,indent=2));return 1 if r.get("status")=="failed" else 0
+        print(json.dumps(r,ensure_ascii=False,indent=2));return 1 if r.get("status") in {"failed","missing-executable","probe-failed"} else 0
     except (ValueError,OSError) as exc:
         print(f"zenith compat: {exc}",file=sys.stderr);return 2
