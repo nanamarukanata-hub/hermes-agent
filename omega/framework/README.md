@@ -1,4 +1,4 @@
-# OMEGA Agent Tools (0.3.0)
+# Zenith Agent (0.4.0)
 
 An independently installable Python toolkit maintained in PROJECT OMEGA for offline
 validation, dependency ordering and reproducible exports of Agent Skills-style bundles.
@@ -340,3 +340,104 @@ only the printed fragment into the appropriate host configuration after review;
 add `--allow-memory-read` only if sharing notes is intended. OpenCode fragments
 target V2; other versions may require different schema. The generated launch uses
 the Python interpreter running OMEGA, so keep that environment installed.
+
+# Zenith Agent 0.4 — operational CLI and optimized official skills
+
+Product name is **Zenith Agent**; the distribution and the existing `omega` command
+are retained for backward compatibility. Install from a checkout:
+
+```bash
+python -m pip install ./omega/framework
+zenith --version
+zenith /help
+zenith /ultrarebiw "Review the implementation"
+zenith /deepresearch "Compare primary sources" --provider openrouter
+zenith /novel "Write Japanese fiction with consistent character voices"
+zenith /compact "Find the audio sample rate" --file notes.md --budget 2048 --include-text
+```
+
+Commands default to planning where applicable. Use `--execute` and the relevant
+explicit sharing/permission switches for actual model calls, code, edits or search.
+`/ultrarebiw` is an alias of `/ultrareview`, a council of native CLI review agents.
+`/deepresearch` uses a bounded Tavily search, source excerpts, answer and separate
+verification pass with supported model APIs. It does not claim to run the hosted
+Google/Anthropic products or independently open every cited full page.
+
+## Official source adaptations (not freshly invented replacement skills)
+
+Three repositories were read at exact pinned commits: Anthropic's `anthropics/skills`,
+Google Gemini's `google-gemini/demolab`, and `NousResearch/hermes-agent`. The catalog in
+`omega_agent_tools/upstream_skills.py` contains 14 exact upstream Git blob hashes.
+Six complete standalone modified skill bundles with reviewed permissive licenses
+are in `upstream-skills/{claude,gemini,hermes}/`. Each retains the original name,
+frontmatter, author metadata, original body byte-for-byte as `UPSTREAM-SKILL.md`,
+license, and provenance plus a task-specific compact `SKILL.md` entrypoint.
+The compact path is an actual modified entrypoint, not a new unrelated skill.
+The full original is available for specialist steps. No downstream host is
+automatically modified.
+
+| Source | Bundled optimized original |
+| --- | --- |
+| Claude | frontend-design |
+| Gemini | gemini-frontend-design, deep-research |
+| Hermes | claude-design, humanizer, songwriting-and-ai-music |
+
+The other eight reviewed adaptation routes are local-only: doc-coauthoring,
+canvas-design, nano-banana-parallax, creative-ideation, simple-english, design-md,
+grounded-citations, research-paper-writing. The actual pinned SKILL.md blobs were
+retrieved and transformed in local QA, but their full resource trees were not
+validated for redistribution. In particular, doc-coauthoring did not have a
+verified per-skill redistribution license; keep local use within applicable terms.
+Use a reviewed full local source checkout, retaining all included resources and licenses:
+
+```bash
+zenith skills optimized  # pinned repo, commit and exact blob IDs
+zenith skills fetch --provider gemini --revision 482f4ef68d6faf4daca4443aca7a63d073f8f21d --output ./gemini-source --execute
+zenith skills optimize --repository google-gemini/demolab --source ./gemini-source --output ./gemini-optimized --name gemini-frontend-design
+zenith skills optimize --repository google-gemini/demolab --source ./gemini-source --output ./gemini-optimized --name gemini-frontend-design --apply
+```
+
+For a full local checkout use `--source` directly if archive limits prevent fetching.
+The optimizer refuses changed upstream SKILL.md blobs, symlinks, existing output,
+and writes separate copies without altering or executing upstream files. Other
+resources are copied but not trust-verified by the skill blob hash. Review and
+manually import into the intended host; use a local `SKILL.md` as a Zenith context
+file only with explicit consent to share it. Match the original reference paths.
+For complex tasks the original must be read. Do not mix every design protocol
+on every request: choose one lead based on artifact type, then load precise
+complementary sections only when needed.
+
+## Independent tools and remaining scope
+
+```bash
+zenith /code "Inspect and update the README" --provider openrouter --cwd ./project
+zenith /code "Inspect and update the README" --provider openrouter --cwd ./project --execute --share-workspace --allow-edits --session-dir ./private-journal
+zenith /diff ./private-journal
+zenith /undo ./private-journal             # preview
+zenith /undo ./private-journal --apply
+zenith /sync ./obsidian-omega              # managed notes preview
+zenith /test --suite unittest --execute --allow-project-code
+```
+
+API-based independent loop supports list/read/text edits, bounded function calls,
+external journal, checked diff/rollback, and explicit workspace sharing. Depends
+on tool-call support by the selected model. No unrestricted shell, browser or
+automatic dependency installation. Resume passes an excerpt, not an exact
+provider-side session. Obsidian sync manages Zenith note files only, preserves
+conflicts, and does not delete arbitrary vault files. Native agents keep their
+own authentication, native tools and command formats; no hidden vendor feature
+or subscription is unlocked or cloned.
+
+Context budget uses UTF-8 bytes, not a model tokenizer. Deduplicate and rank local
+excerpts with multilingual relevance, including Japanese bigrams. Report source,
+selected and removed bytes. Independent model loop reports provider-returned
+token counts when available and marks incomplete counts. On-demand profiles and
+official entrypoints reduce initial payload, but reading original instructions,
+quality passes or multi-agent research can increase total consumption. There is
+no guaranteed API cost reduction or live-provider performance comparison.
+
+Remaining: exact parity with vendor-specific proprietary backends, all vendor
+slash commands, all official skill catalogs, scoring real model outputs across
+providers, resource-heavy skills' end-to-end validation, live provider credentials,
+and native installation/real cloud functionality. Keep evidence-gated promotion
+opt-in; a smoke-test score is not proof of general model superiority.

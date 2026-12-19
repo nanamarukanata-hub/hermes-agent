@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "omega-agent-tools"
-version = "0.3.0"
+version = "0.4.0"
 description = "Offline validation, dependency resolution and reproducible snapshots for agent skills."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -18,6 +18,7 @@ mcp = ["mcp>=1.29,<2"]
 [project.scripts]
 omega-skills = "omega_agent_tools.cli:main"
 omega = "omega_agent_tools.orchestrator:main"
+zenith = "omega_agent_tools.orchestrator:main"
 
 [tool.setuptools.packages.find]
 include = ["omega_agent_tools*"]

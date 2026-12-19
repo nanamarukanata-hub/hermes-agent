@@ -6,6 +6,7 @@ from pathlib import Path
 from .core import _parse, _read_files, _valid_name, SkillError
 
 CATALOGS = {
+    "gemini": "https://github.com/google-gemini/demolab",
     "claude": "https://github.com/anthropics/skills",
     "codex": "https://github.com/openai/skills",
     "opencode": "https://opencode.ai/docs/skills/",

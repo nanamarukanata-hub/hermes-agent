@@ -58,7 +58,7 @@ def setup():
     cfg.add_argument("--provider",choices=tuple(providers.PROVIDERS),required=True)
     cfg.add_argument("--model");cfg.add_argument("--allow-billable",action="store_true")
     evolve=sub.add_parser("evolve",help="Suggest routing changes from recorded evaluations; no automatic upgrade")
-    _db(evolve);evolve.add_argument("--role",choices=tuple(orch.ROLES),default="general");evolve.add_argument("--min-samples",type=int,default=3)
+    _db(evolve);evolve.add_argument("--role",choices=tuple(orch.ROLES),default="general");evolve.add_argument("--min-samples",type=int,default=3);evolve.add_argument("--promote-to",type=Path)
     a=sub.add_parser("api",help="Chat-only OpenAI-compatible API adapter")
     a.add_argument("--provider",choices=tuple(providers.PROVIDERS),required=True)
     a.add_argument("--model");a.add_argument("--execute",action="store_true");a.add_argument("--allow-billable",action="store_true")
@@ -77,6 +77,15 @@ def setup():
     s=sub.add_parser("skills");ss=s.add_subparsers(dest="op",required=True)
     ss.add_parser("catalogs");au=ss.add_parser("audit");au.add_argument("roots",nargs="+",type=Path)
     improve=ss.add_parser("improve");improve.add_argument("roots",nargs="+",type=Path);improve.add_argument("--output",type=Path,required=True)
+    fetch=ss.add_parser("fetch",help="Fetch pinned official skill sources for local review only")
+    from .source_import import SOURCES
+    fetch.add_argument("--provider",choices=tuple(SOURCES),required=True);fetch.add_argument("--revision",required=True)
+    fetch.add_argument("--output",type=Path,required=True);fetch.add_argument("--execute",action="store_true")
+    ss.add_parser("optimized",help="List exact reviewed upstream skill adaptations")
+    opt=ss.add_parser("optimize",help="Adapt pinned official skills in a new local directory")
+    opt.add_argument("--repository",required=True);opt.add_argument("--source",type=Path,required=True)
+    opt.add_argument("--output",type=Path,required=True);opt.add_argument("--name",action="append",default=[])
+    opt.add_argument("--apply",action="store_true")
     # Native OMEGA v0.1 commands remain available behind the same binary.
     for op in ("lock","verify","export"):
         q=ss.add_parser(op);q.add_argument("root",type=Path)
@@ -134,11 +143,11 @@ def _benchmark(args):
     return 0 if len(results)==len(CASES) and all(r["score"] for r in results) else 1
 
 def _console():
-    print("OMEGA PENTARCH console. Type :help or :quit. Commands are preview-only unless --execute is provided.")
+    print("Zenith Agent console. Type :help or :quit. Commands are preview-only unless --execute is provided.")
     while True:
-        try:line=input("omega> ").strip()
+        try:line=input("zenith> ").strip()
         except (EOFError,KeyboardInterrupt):print();return 0
-        if line in {":quit",":exit","exit","quit"}:return 0
+        if line in {":quit",":exit","exit","quit","/exit","/quit"}:return 0
         if line in {":help","help"}:
             print("doctor | capabilities | run | council | workflow | api | api-config | memory | skills | bench | evolve | mcp | native | :quit")
             continue
@@ -157,6 +166,9 @@ def main(argv):
         if args.action=="apis":_print(providers.catalog());return 0
         if args.action=="api-config":_print(providers.opencode_config(args.provider,args.model,args.allow_billable));return 0
         if args.action=="evolve":
+            if args.promote_to:
+                from .policy import promote
+                _print(promote(args.db,args.role,orch.route(args.role),args.promote_to,orch.AGENTS));return 0
             with Memory(args.db) as mem:ranking=mem.rank(SUITE,args.role,args.min_samples)
             candidate=next((r for r in ranking if r["target"] in orch.AGENTS),None)
             _print({"role":args.role,"default":orch.route(args.role),"suggested":candidate,"ranked_records":ranking,
@@ -183,6 +195,16 @@ def main(argv):
             _print(value);return 0
         if args.action=="skills":
             if args.op=="catalogs":_print(curation.CATALOGS);return 0
+            if args.op=="fetch":
+                if not args.execute:_print({"executed":False,"provider":args.provider,"revision":args.revision});return 0
+                from .source_import import fetch
+                _print(fetch(args.provider,args.revision,args.output));return 0
+            if args.op=="optimized":
+                from .upstream_skills import catalog
+                _print(catalog());return 0
+            if args.op=="optimize":
+                from .upstream_skills import optimize
+                _print(optimize(args.source,args.output,args.repository,args.name,args.apply));return 0
             if args.op=="audit":_print(curation.audit(args.roots));return 0
             if args.op=="improve":_print(curation.improvement_plan(args.roots,args.output));return 0
             from .cli import main as skill_main
