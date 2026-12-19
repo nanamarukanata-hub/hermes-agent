@@ -20,7 +20,7 @@ zenith tui                       # fullscreen keyboard navigator
 zenith tui --snapshot --width 100 --height 26  # static preview
 zenith compat commands --summary # curated vendor command inventory
 zenith compat command claude ultrareview      # describe available route
-zenith /antigravity:swarm         # native-only plan; no execution
+zenith /antigravity:swarm         # local-equivalent route preview; no execution
 zenith /ultrarebiw "Review the repository"   # preview
 zenith /DeepResearch "Research the topic"    # preview; existing flags apply
 ```

@@ -15,9 +15,15 @@
   successful cases. No quality score, token savings or model costs claimed.
 - External provider credentials were absent in this environment; live API
   comparison is not verified. Local model availability is not assumed.
+- Wheel built and installed into an isolated venv; installed CLI version, 380-entry
+  inventory summary, and qualified Antigravity route preview succeeded.
 - Dedicated GitHub Actions builds/tests on Linux Python 3.10/3.12, Windows
-  and macOS Python 3.12. Check actual run links/status; CI is not a GPU/physical
-  PC benchmark and does not authenticate or call models.
+  and macOS Python 3.12. After PR #25 merged, GitHub showed the workflow
+  with zero runs and reported that workflows are suspended at fork level
+  due to Actions usage. This is an execution blocker, not a passing or
+  failing Windows/macOS test. Maintainer re-enablement is needed; no
+  repository-wide settings were changed. CI does not call models.
+  Status: https://github.com/nanamarukanata-hub/hermes-agent/actions/workflows/zenith-ci.yml
 
 ## Rollback and boundaries
 
