@@ -1,3 +1,33 @@
+# Zenith Agent 0.10.0 — verification (2026-12-19)
+
+## Local evidence
+
+- Linux, Python 3.12: 138 unit tests passed (previous 122; 16 additional tests).
+- POSIX pseudo-terminal lifecycle, wide/narrow UI snapshots, command inventory,
+  no implicit execution, explicit goal transitions, Windows npm fixture and
+  UTF-16 launch length, native error classification and usage validation.
+- 380 curated command entries: 72 local-equivalent objectives, 260 native-only
+  plans, 42 restricted native entries, 6 removed. These are not exhaustive
+  official commands or assertions of exact native functionality.
+- Local Codex 0.172.0-alpha.2 version/help probe reported 4/4 expected flags.
+  Synthetic live reasoning test was attempted twice. No model response;
+  recorded failure category read-only-state, return code 1, no usage, zero
+  successful cases. No quality score, token savings or model costs claimed.
+- External provider credentials were absent in this environment; live API
+  comparison is not verified. Local model availability is not assumed.
+- Dedicated GitHub Actions builds/tests on Linux Python 3.10/3.12, Windows
+  and macOS Python 3.12. Check actual run links/status; CI is not a GPU/physical
+  PC benchmark and does not authenticate or call models.
+
+## Rollback and boundaries
+
+Uninstall/revert this release without removing private state. Zenith's
+changes stay in omega/framework plus the explicitly authorized dedicated CI
+workflow. Native tools remain subject to vendor permissions and independent
+authentication. No upstream native UI or daemon is reimplemented exactly.
+
+---
+
 # Zenith Agent 0.9.0 — verification (2026-12-19)
 
 ## Baseline and scope

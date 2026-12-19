@@ -95,7 +95,7 @@ def query(name, model, task, *, timeout=90, max_tokens=1024, allow_billable=Fals
             raise ProviderError("API returned no text")
         actual = result.get("model")
         usage = result.get("usage")
-        usage = {k:v for k,v in usage.items() if k in {"prompt_tokens","completion_tokens","total_tokens"} and isinstance(v,int) and v >= 0} if isinstance(usage,dict) else {}
+        usage = {k:v for k,v in usage.items() if k in {"prompt_tokens","completion_tokens","total_tokens"} and type(v) is int and v >= 0} if isinstance(usage,dict) else {}
         return {"provider": name, "requested_model":model, "returned_model":actual if isinstance(actual,str) else None,
                 "output":text, "usage":usage, "elapsed_ms":round((time.monotonic()-start)*1000),
                 "capability":"advice-only"}

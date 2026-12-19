@@ -30,6 +30,9 @@ SLASH={
     "translate":["run","--profile","translation"],
     "audio":["run","--role","design","--profile","audio"],
     "review":["run","--role","review","--profile","review"],
+    "security-review":["run","--role","review","--profile","security"],
+    "simplify":["agent","--profile","review"],
+    "code-review":["run","--role","review","--profile","review"],
     "audit":["run","--role","review","--profile","review"],
     "ultrareview":["council","--agents","claude","codex","opencode","--jobs","2","--profile","review"],
     "deepresearch":["research","--verify","--web-search","--plan-tracks","3"],
@@ -66,6 +69,8 @@ SLASH={
     "branch":["session","fork"],
     "sessions":["session","list"],
     "session-context":["session","context"],
+    "usage":["session","context"],
+    "vendor-commands":["compat","commands"],
     "checkpoint":["session","fork"],
     "export-session":["session","export"],
     "skill":["skills","inspect-official"],
@@ -80,6 +85,7 @@ SLASH={
     "doctor":["doctor"],
     "status":["doctor"],
     "dashboard":["dashboard"],
+    "tui":["tui"],
     "model":["apis"],
     "models":["apis"],
     "agents":["agents"],
@@ -104,6 +110,10 @@ ALIASES={
 def slash_command(argv):
     # Tokens are provided by the caller / interactive shlex; no shell expansion.
     name=argv[0].lstrip("/").lower()
+    if ":" in name:
+        agent,command=name.split(":",1)
+        if len(argv)!=1:raise ValueError("Qualified commands are plans only; execute equivalent or native route explicitly")
+        return ["compat","command",agent,command]
     name=ALIASES.get(name,name)
     if name not in SLASH:raise ValueError("Unknown Zenith slash command; use /help or /native for host-specific commands")
     tail=argv[1:]
@@ -145,6 +155,8 @@ def main(argv):
     gshow=gs.add_parser("show");gshow.add_argument("path",type=Path)
     gcheck=gs.add_parser("check");gcheck.add_argument("path",type=Path);gcheck.add_argument("id",type=int);gcheck.add_argument("--status",choices=("pass","fail","blocked"),required=True);gcheck.add_argument("--evidence",required=True);gcheck.add_argument("--apply",action="store_true")
     gf=gs.add_parser("finish");gf.add_argument("path",type=Path);gf.add_argument("--apply",action="store_true")
+    for action in ("pause","resume","cancel"):
+        change=gs.add_parser(action);change.add_argument("path",type=Path);change.add_argument("--apply",action="store_true")
     it=sub.add_parser("interview");it.add_argument("task");it.add_argument("--answer",action="append",default=[]);it.add_argument("--provider",choices=tuple(providers.PROVIDERS),default="openrouter");it.add_argument("--model");it.add_argument("--allow-billable",action="store_true");it.add_argument("--execute",action="store_true")
     bt=sub.add_parser("btw");bt.add_argument("directory",type=Path);bt.add_argument("question");bt.add_argument("--provider",choices=tuple(providers.PROVIDERS),default="openrouter");bt.add_argument("--model");bt.add_argument("--allow-billable",action="store_true");bt.add_argument("--execute",action="store_true");bt.add_argument("--share-session",action="store_true")
     se=sub.add_parser("session");ses=se.add_subparsers(dest="op",required=True)
@@ -183,6 +195,7 @@ def main(argv):
             from . import goals
             if args.op=="create":show(goals.create(args.path,args.objective,args.criterion,args.stop));return 0
             if args.op=="show":show(goals.read(args.path));return 0
+            if args.op in {"pause","resume","cancel"}:show(goals.transition(args.path,args.op,args.apply));return 0
             if args.op=="check":show(goals.check(args.path,args.id,args.status,args.evidence,args.apply));return 0
             if args.op=="finish":show(goals.finish(args.path,args.apply));return 0
         if args.action=="interview":
