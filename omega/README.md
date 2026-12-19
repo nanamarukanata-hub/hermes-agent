@@ -24,3 +24,7 @@ Shared, versioned operating guidance for **ChatGPT Chat / Work / Codex**. Hermes
 ## Limitations
 
 This cannot update the GPT model weights, ChatGPT system behavior, globally installed plugins or all open conversations. GitHub Actions may need manual enabling on forks, and permission for Actions to create PRs. All files are in a **public** repository: do not include private Obsidian notes, credentials or personal data.
+
+## Independent developer toolkit
+
+[OMEGA Agent Tools](framework/README.md) is a separate Python package for offline Skills validation, dependency ordering and reproducible exports. It installs from source without requiring Hermes; no registry publication or external adoption is claimed.
