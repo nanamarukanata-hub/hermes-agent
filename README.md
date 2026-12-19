@@ -1,8 +1,31 @@
+# ZENITH Agent
+
+ZENITH Agent is the independently installable multi-agent CLI and Skills
+framework maintained in PROJECT OMEGA in this repository. It integrates local
+agent adapters, an original terminal interface, skills verification and offline
+evaluation tooling. The upstream Hermes Agent runtime is retained with its
+original license and attribution.
+
+- [ZENITH Agent documentation and installation](omega/framework/README.md)
+- [Cross-platform CI and supported test matrix](omega/framework/CI.md)
+- [Verified results and limitations](omega/framework/VERIFICATION.md)
+
+```sh
+python -m pip install "./omega/framework[mcp]"
+zenith --version
+zenith tui
+```
+
+The Zenith CLI and Hermes runtime are distinct; this repository does not claim
+to be the original Nous Research project or to replace every native feature.
+
+---
+
 <p align="center">
   <img src="assets/banner.png" alt="Hermes Agent" width="100%">
 </p>
 
-# Hermes Agent ☤
+# Upstream project: Hermes Agent ☤
 
 <p align="center">
   <a href="https://hermes-agent.nousresearch.com/docs/"><img src="https://img.shields.io/badge/Docs-hermes--agent.nousresearch.com-FFD700?style=for-the-badge" alt="Documentation"></a>

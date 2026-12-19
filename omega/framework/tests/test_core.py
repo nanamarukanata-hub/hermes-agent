@@ -1,4 +1,5 @@
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -59,7 +60,12 @@ class SkillsTest(unittest.TestCase):
 
     def test_symlink(self):
         folder = self.skill("a")
-        (folder / "alias.md").symlink_to(folder / "SKILL.md")
+        try:
+            (folder / "alias.md").symlink_to(folder / "SKILL.md")
+        except OSError as exc:
+            if os.name == "nt" and getattr(exc, "winerror", None) in (5, 1314):
+                self.skipTest("Runner lacks Windows symlink creation privilege")
+            raise
         with self.assertRaises(SkillError):
             inspect(self.root)
 

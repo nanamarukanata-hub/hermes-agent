@@ -1,4 +1,4 @@
-# Zenith Agent (0.10.0)
+# ZENITH Agent (0.10.0)
 
 An independently installable Python toolkit maintained in PROJECT OMEGA for offline
 validation, dependency ordering and reproducible exports of Agent Skills-style bundles.
@@ -37,8 +37,10 @@ Hermes and OpenClaw. A local-equivalent route implements the objective, not
 identical vendor flags, state, UX or tools. Native-only, restricted and removed
 commands remain explicitly marked. The command inventory is not exhaustive.
 Known Windows npm launchers are resolved to their validated underlying bin
-without executing a shell wrapper. The CI matrix tests Windows, macOS and Linux
-without credentials or live model calls. Actual CI outcomes are in GitHub Actions.
+without executing a shell wrapper. The integrated CI matrix targets 21 Windows, macOS and Linux configurations
+(CPython 3.10–3.15; x64 and arm64), without credentials or live model calls.
+See [CI.md](CI.md) for the full matrix and verification scope.
+Actual CI outcomes must be checked in GitHub Actions.
 
 See [TERMINAL-DESIGN.md](TERMINAL-DESIGN.md), [CHANGELOG.md](CHANGELOG.md), and
 [VERIFICATION.md](VERIFICATION.md). Historical release sections below describe

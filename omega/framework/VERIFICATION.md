@@ -1,3 +1,16 @@
+# Integrated cross-platform CI — 2026-12-19
+
+The revised workflow declares 21 matrix test jobs across six runner/architecture
+targets and Python 3.10–3.15, plus one aggregate gate. It builds and installs the
+actual wheel for each row. Local Linux x64 / Python 3.12: 138 tests passed; the
+new installed-wheel smoke verified 6 adapters, 380 commands, 13 pinned bundled
+adaptations and 10 Zenith skills (audit, lock, export, verify). This is not
+evidence of a remotely executed matrix. The last observed fork Actions state
+was suspended; actual GitHub Actions results remain authoritative.
+See [CI.md](CI.md) for scope and rollback.
+
+---
+
 # Zenith Agent 0.10.0 — verification (2026-12-19)
 
 ## Local evidence
