@@ -311,6 +311,10 @@ def _args(parser, *, model=False):
     parser.add_argument("--context-file",type=Path,action="append",default=[])
     parser.add_argument("--context-budget",type=int,default=8000)
     parser.add_argument("--share-context",action="store_true")
+    parser.add_argument("--skill",default="auto",help="Pinned official skill name, auto, or none")
+    parser.add_argument("--skill-dir",type=Path,help="Explicit local optimized upstream skill folder")
+    parser.add_argument("--skill-section",action="append",default=[])
+    parser.add_argument("--share-skill",action="store_true")
     if model:
         parser.add_argument("--model")
 
@@ -372,6 +376,9 @@ def main(argv=None):
         if args.task_file and args.task_file.stat().st_size > MAX_PROMPT:
             raise OmegaError("Task file too large")
         task = validate_prompt(args.task if args.task is not None else args.task_file.read_text(encoding="utf-8"))
+        from .active_skills import attach
+        task,skill_stats,_=attach(task,args.skill,args.profile or ({"ui":"design","design":"design","research":"research"}.get(getattr(args,"role",None))),args.skill_dir,args.skill_section,args.execute,args.share_skill)
+        task=validate_prompt(task)
         if args.profile:
             from .profiles import get_profile
             task=validate_prompt(get_profile(args.profile)+"\n\nUSER TASK:\n"+task)
@@ -439,7 +446,7 @@ def main(argv=None):
                               "stages": [asdict(stage) for stage in stages],
                               "max_agent_launches": len(stages), "shares_outputs": is_workflow,
                               "parallel_jobs":getattr(args,"jobs",1),
-                              "fallback_api":getattr(args,"fallback_api",None),"context":context_stats},
+                              "fallback_api":getattr(args,"fallback_api",None),"context":context_stats,"official_skill":skill_stats},
                              indent=2, ensure_ascii=False))
             return 0
         if args.action=="run" and args.fallback_api:
@@ -455,7 +462,7 @@ def main(argv=None):
         results = dispatch(stages, task, cwd, args.timeout, workflow=is_workflow,jobs=getattr(args,"jobs",1))
         if args.output_dir:
             _persist(args.output_dir, task, results)
-        print(json.dumps({"executed": True, "context":context_stats, "results": [asdict(result) for result in results]},
+        print(json.dumps({"executed": True, "context":context_stats, "official_skill":skill_stats, "results": [asdict(result) for result in results]},
                          indent=2, ensure_ascii=False))
         return 0 if len(results) == len(stages) and all(r.status == "ok" for r in results) else 1
     except (ValueError, OSError, UnicodeError, sqlite3.Error) as exc:

@@ -81,6 +81,8 @@ def setup():
     from .source_import import SOURCES
     fetch.add_argument("--provider",choices=tuple(SOURCES),required=True);fetch.add_argument("--revision",required=True)
     fetch.add_argument("--output",type=Path,required=True);fetch.add_argument("--execute",action="store_true")
+    ss.add_parser("active",help="List pinned skill runtime availability")
+    detail=ss.add_parser("inspect-official");detail.add_argument("name");detail.add_argument("--skill-dir",type=Path);detail.add_argument("--section");detail.add_argument("--entrypoint",action="store_true")
     ss.add_parser("optimized",help="List exact reviewed upstream skill adaptations")
     opt=ss.add_parser("optimize",help="Adapt pinned official skills in a new local directory")
     opt.add_argument("--repository",required=True);opt.add_argument("--source",type=Path,required=True)
@@ -199,6 +201,14 @@ def main(argv):
                 if not args.execute:_print({"executed":False,"provider":args.provider,"revision":args.revision});return 0
                 from .source_import import fetch
                 _print(fetch(args.provider,args.revision,args.output));return 0
+            if args.op=="active":
+                from .active_skills import registry
+                _print(registry());return 0
+            if args.op=="inspect-official":
+                from .active_skills import activate
+                active=activate(args.name,local_dir=args.skill_dir)
+                if active is None:raise ValueError("Select an official skill")
+                _print(active.section(args.section) if args.section else {"skill":active.summary(),"sections":active.index(),**({"entrypoint":active.optimized} if args.entrypoint else {})});return 0
             if args.op=="optimized":
                 from .upstream_skills import catalog
                 _print(catalog());return 0

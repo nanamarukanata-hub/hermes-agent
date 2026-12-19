@@ -132,10 +132,10 @@ class ZenithTest(unittest.TestCase):
     def test_distributed_upstream_integrity(self):
         from omega_agent_tools import upstream_skills as u
         import hashlib
-        root=Path(__file__).resolve().parents[1]/"upstream-skills"
+        root=Path(__file__).resolve().parents[1]/"omega_agent_tools"/"official"
         if not root.is_dir():self.skipTest("source checkout only")
         entries=list(root.glob("*/*/zenith-provenance.json"))
-        self.assertEqual(len(entries),6)
+        self.assertEqual(len(entries),8)
         for p in entries:
             x=json.loads(p.read_text());original=(p.parent/"UPSTREAM-SKILL.md").read_bytes()
             self.assertEqual(u.blob_sha(original),x["sha"])

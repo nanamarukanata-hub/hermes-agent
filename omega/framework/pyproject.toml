@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "omega-agent-tools"
-version = "0.4.0"
-description = "Offline validation, dependency resolution and reproducible snapshots for agent skills."
+version = "0.5.0"
+description = "Unified agent CLI with independently implemented tools and pinned official Agent Skills adaptations."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["PyYAML>=6,<7"]
@@ -22,3 +22,6 @@ zenith = "omega_agent_tools.orchestrator:main"
 
 [tool.setuptools.packages.find]
 include = ["omega_agent_tools*"]
+
+[tool.setuptools.package-data]
+omega_agent_tools = ["official/*/*/*"]

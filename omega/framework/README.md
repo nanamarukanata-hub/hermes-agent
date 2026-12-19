@@ -1,4 +1,4 @@
-# Zenith Agent (0.4.0)
+# Zenith Agent (0.5.0)
 
 An independently installable Python toolkit maintained in PROJECT OMEGA for offline
 validation, dependency ordering and reproducible exports of Agent Skills-style bundles.
@@ -365,11 +365,11 @@ Google/Anthropic products or independently open every cited full page.
 
 ## Official source adaptations (not freshly invented replacement skills)
 
-Three repositories were read at exact pinned commits: Anthropic's `anthropics/skills`,
+In v0.4 three repositories were read at exact pinned commits: Anthropic's `anthropics/skills`,
 Google Gemini's `google-gemini/demolab`, and `NousResearch/hermes-agent`. The catalog in
 `omega_agent_tools/upstream_skills.py` contains 14 exact upstream Git blob hashes.
-Six complete standalone modified skill bundles with reviewed permissive licenses
-are in `upstream-skills/{claude,gemini,hermes}/`. Each retains the original name,
+Six complete standalone modified skill bundles were initially distributed in v0.4.
+In v0.5 they moved to `omega_agent_tools/official/{claude,gemini,hermes}/` and are installed in the wheel. Each retains the original name,
 frontmatter, author metadata, original body byte-for-byte as `UPSTREAM-SKILL.md`,
 license, and provenance plus a task-specific compact `SKILL.md` entrypoint.
 The compact path is an actual modified entrypoint, not a new unrelated skill.
@@ -382,7 +382,7 @@ automatically modified.
 | Gemini | gemini-frontend-design, deep-research |
 | Hermes | claude-design, humanizer, songwriting-and-ai-music |
 
-The other eight reviewed adaptation routes are local-only: doc-coauthoring,
+The original eight additional reviewed adaptation routes were local-only: doc-coauthoring,
 canvas-design, nano-banana-parallax, creative-ideation, simple-english, design-md,
 grounded-citations, research-paper-writing. The actual pinned SKILL.md blobs were
 retrieved and transformed in local QA, but their full resource trees were not
@@ -441,3 +441,122 @@ slash commands, all official skill catalogs, scoring real model outputs across
 providers, resource-heavy skills' end-to-end validation, live provider credentials,
 and native installation/real cloud functionality. Keep evidence-gated promotion
 opt-in; a smoke-test score is not proof of general model superiority.
+
+
+# Zenith Agent 0.5 — official skill runtime and dedicated local functions
+
+## Pinned official coverage
+
+Version 0.5 adds 37 exact upstream SKILL.md transformations, for **51 total**:
+Claude 19 (all standalone SKILL.md entries under `skills/*/SKILL.md` at
+`c82f95bc9d46711013adb11f692bcd915f559ce0`), Google Gemini DemoLab 3
+(all three at `482f4ef68d6faf4daca4443aca7a63d073f8f21d`), Hermes 18
+(selected at `050b618bfbc732d0c5c8ad3994a3bd121758d752`), Codex 11
+(selected at `49f948faa9258a0c61caceaf225e179651397431`).
+These are actual pinned-source transformations, not newly invented SKILL.md
+catalog entries. Source-available or resource-dependent skills are **local-only**
+and require the user's reviewed original directory and applicable permissions.
+No default skill-creator automatically activates. The 37 newly fetched source
+blobs were compared to Git identity and transformed locally; 550,066 original
+UTF-8 bytes became 65,448 entrypoint bytes (88.10% reduction before reading
+specialized reference sections). This is not an API-token or output-quality benchmark.
+
+Eight complete standalone, permissively licensed adaptations now ship in the wheel:
+Claude frontend-design and brand-guidelines; Gemini gemini-frontend-design and
+deep-research; Hermes claude-design, humanizer, songwriting-and-ai-music and dream-loop.
+The remaining 43 recipes require a local pinned original. Each shipped original
+is byte-identical to the upstream blob, and the optimized entrypoint is regenerated
+and validated before use; original licenses and provenance retained.
+
+```bash
+zenith skills active                       # packaged vs local-only
+zenith /skill humanizer --entrypoint        # entrypoint and original section index
+zenith /skill humanizer --section 1         # bounded exact original section
+zenith /novel "執筆：人物の口調と視点を維持"       # auto-selects upstream Humanizer
+zenith /english "Rewrite the scene with natural dialogue"
+zenith /design "Original responsive web page"  # chooses one suitable lead
+zenith /design "Original 3D scene"          # Dream Loop
+zenith /code "Write a scene" --profile fiction-ja --skill humanizer
+zenith /code "Use a specific section" --skill humanizer --skill-section 1
+zenith /write "Use a locally adapted skill" --skill doc-coauthoring --skill-dir ./optimized/doc-coauthoring
+```
+
+For native execution use `--execute`; for independent API execution also
+`--share-workspace`. Local skill adapters require `--share-skill` before sending
+their private contents. `--skill none` disables selection. Independent agent
+exposes selected-skill section index/read tools; no arbitrary upstream script
+execution. Native agents receive the compact entrypoint and any explicitly
+requested sections, not the entire skill corpus.
+
+## Research and review
+
+```bash
+zenith /deepresearch "Compare evidence and opposing claims"
+zenith /deepresearch "Compare official sources" --execute --share-sources
+zenith research "Compare methods" --web-search --track "primary source" --track "counter evidence" --verify --extract
+```
+
+Deep Research now plans three bounded disjoint search tracks, deduplicates URLs,
+assigns stable evidence identifiers, and checks citation identifiers. User-defined
+tracks (up to five) may be used through `research` instead. Execute can issue an
+additional model planning call, up to five searches, synthesis and verification;
+`--extract` explicitly adds one bounded Tavily extraction request for up to five
+already-retrieved URLs. Extracted chunks are not complete page proof.
+`--review-provider`, `--review-model`, and `--allow-cross-provider` permit an
+explicit additional review provider; sharing evidence with a second service
+requires consent. API billing and model quality are not assumed. Dry-run remains
+the default, and credentials are not used by the tests.
+
+## Local dedicated operations
+
+```bash
+zenith /undo ./private-journal --apply
+zenith /redo ./private-journal --apply
+zenith /fork ./private-journal ./branch-checkpoint
+zenith /resume "Continue based on checkpoint" --resume-dir ./branch-checkpoint
+zenith /session-context ./private-journal
+zenith /sessions ./journal-parent
+zenith /btw ./private-journal "Why did the last step fail?"   # preview, read-only
+zenith /btw ./private-journal "Why did the last step fail?" --execute --share-session
+zenith /export-session ./private-journal ./export.json --confirm-private-export
+zenith /grill-me "Clarify the implementation requirements" --execute
+zenith /goal create ./goal.json "Implement requested feature" --criterion "Tests pass" --stop "All criteria verified"
+zenith /goal check ./goal.json 1 --status pass --evidence "Local test output" --apply
+zenith /goal finish ./goal.json --apply
+zenith /code "Implement task" --max-output-tokens 4096 --token-stop 18000 --context-bytes 32000
+```
+
+Undo/redo validate the entire session's expected file hashes, preserve forward
+data in a private snapshot, and refuse externally modified state. One undo/redo
+cycle per session; multi-file writes are not atomic and concurrent filesystem
+changes are outside the model. Fork is a bounded conversation checkpoint, not a
+clone of the files or vendor-side session. Side questions leave the original
+journal unchanged. Goal acceptance is an operator-supplied evidence ledger, not
+an autonomous success claim. Token-stop is checked against observed provider
+usage before additional tool calls; a single request may exceed the threshold,
+and missing usage stops further tool execution if a stop was configured.
+Context traces report actual serialized message bytes, preserving tool-call IDs.
+
+## Coverage and known limits
+
+The independent implementations are intentionally distinct from hosted vendor
+interfaces. Current public references: Claude Code hooks
+(https://code.claude.com/docs/en/hooks), OpenCode snapshots
+(https://opencode.ai/docs/snapshots), Codex official skill catalog
+(https://github.com/openai/skills), Antigravity command registry
+(https://antigravity.google/docs/cli/reference/), Hermes official skills
+(https://github.com/NousResearch/hermes-agent/tree/main/skills),
+Tavily extract (https://docs.tavily.com/documentation/api-reference/endpoint/extract).
+
+- Native five-host dispatch remains available; independently implemented
+  goal, fork/checkpoint, side questions, undo/redo, source ledger, progressive
+  skill activation, and budget handling do not require those hosts.
+- No claim that native-specific IDE panels, proprietary remote task state,
+  account entitlements, vendor-specific browser or image generation tools,
+  every historical slash command, or host authentication are reproduced.
+- Claude and DemoLab pinned SKILL.md coverage is complete at the specified
+  snapshots; full Hermes, Codex, OpenCode and Antigravity catalogs and
+  resource-heavy end-to-end execution are still incomplete.
+- Source archive import and actual official resource/script environments require
+  local review. No live provider billing/quality benchmark was performed.
+- Keep upstream root and Hermes runtime untouched and merge only after review.
